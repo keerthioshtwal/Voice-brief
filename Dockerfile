@@ -6,6 +6,8 @@ ENV FFMPEG_PATH=/usr/bin/ffmpeg
 COPY package*.json ./
 RUN npm ci
 COPY . .
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 RUN npm run build && npm prune --omit=dev && chown -R node:node .next
 ENV NODE_ENV=production
 USER node

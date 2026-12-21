@@ -1,3 +1,5 @@
+import { Save } from "./Save";
+import type { Project, Saved } from "../lib/projects";
 import { useState } from "react";
 import { Pencil, Trash2, Play, RefreshCw } from "lucide-react";
 import type { Atom, Review, Analysis, Conflict } from "../lib/context/model";
@@ -65,23 +67,36 @@ function ReviewBox({
 }
 export function ContextBrief({
   analysis: a,
+  onSaved,
+  initial,
+  restored,
+  demoName,
   notes,
   name,
   replay,
   onDraft,
 }: {
+  onSaved: (x: Project) => void;
+  initial?: Project;
+  restored?: Saved;
+  demoName?: string;
   onDraft: (text: string) => void;
   analysis: Analysis;
   notes: Recording[];
   name: string;
   replay: (a: Atom) => void;
 }) {
-  const [history, record] = useState<Review[]>([]),
-    [edits, edit] = useState<Record<string, string | null>>({}),
+  const [history, record] = useState<Review[]>(restored?.history || []),
+    [edits, edit] = useState<Record<string, string | null>>(
+      restored?.edits || {},
+    ),
     [writing, open] = useState(""),
-    [dirty, mark] = useState(false),
-    [draft, write] = useState<string>(),
-    [manual, authored] = useState(false);
+    [dirty, mark] = useState(restored?.dirty || false),
+    [draft, write] = useState<string | undefined>(restored?.draft),
+    [manual, authored] = useState(restored?.manual || false);
+  const [generated] = useState(
+    () => restored?.generated || new Date().toISOString(),
+  );
   const { decision, work, questions, corrections } = derive(a, history);
   const visible = work
     .filter((t) => edits[t.id] !== null)
@@ -386,6 +401,32 @@ export function ContextBrief({
       </div>
       {!writing && (
         <div className="actions outline">
+          <Save
+            onSaved={onSaved}
+            name={name}
+            initial={initial}
+            notes={notes}
+            markdown={full(true)}
+            data={{
+              generated,
+              notes: notes.map((n) => ({
+                ...n,
+                file: undefined,
+                wav: undefined,
+                error: undefined,
+              })),
+              analysis: a,
+              history,
+              edits,
+              draft,
+              dirty,
+              manual,
+              text: full(false),
+              approval: decision.overall,
+              review: "Unreviewed",
+              demo: demoName,
+            }}
+          />
           <Clip label="Copy full brief" text={full(false)} />
           <Clip label="Copy Markdown" text={full(true)} />
         </div>

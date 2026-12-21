@@ -1,0 +1,187 @@
+@import "@fontsource/noto-sans-devanagari/400.css";
+.shell a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.shell a:hover {
+  text-decoration: underline;
+}
+.shell a.logo {
+  color: var(--ink);
+}
+.auth {
+  max-width: 440px;
+  margin: 8vh auto;
+}
+.auth section,
+.desk section {
+  border-radius: 16px;
+  padding: 24px;
+}
+.auth input,
+.desk input {
+  display: block;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 10px;
+  width: 100%;
+}
+.desk {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  padding-block: 32px;
+}
+.desk aside {
+  align-self: start;
+  padding: 16px;
+  gap: 10px;
+}
+.desk aside a {
+  padding-block: 6px;
+}
+.desk [role="status"]:empty {
+  display: none;
+}
+.desk h1 {
+  margin-block: 8px;
+}
+.desk .row.between {
+  row-gap: 8px;
+}
+.desk aside button {
+  justify-content: flex-start;
+}
+.desk .stack,
+.compare > * {
+  min-width: 0;
+}
+.desk .row,
+.delivery .row {
+  flex-wrap: wrap;
+}
+.drawer {
+  display: none;
+}
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.compare pre,
+.proof,
+#paper {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    15px/1.7 Arial,
+    "Noto Sans Devanagari",
+    sans-serif;
+}
+.compare pre,
+.proof {
+  max-height: 50vh;
+  overflow: auto;
+  background: var(--soft);
+  padding: 14px;
+}
+.delivery {
+  border-block: 1px solid var(--border);
+  margin-block: 14px;
+  padding: 10px 0;
+}
+.delivery summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.delivery input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--accent);
+}
+.desk select,
+.delivery select {
+  max-width: 100%;
+}
+#paper {
+  display: none;
+}
+@media (max-width: 760px) {
+  .desk,
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk aside:not(.open) {
+    display: none;
+  }
+  .drawer {
+    display: flex;
+  }
+  .shell nav {
+    gap: 4px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 60px;
+    padding-block: 6px;
+  }
+  .shell nav button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .shell nav a {
+    font-size: 12px;
+  }
+}
+@media print {
+  @page {
+    margin: 18mm;
+  }
+  body:has(#paper) > :not(#paper) {
+    display: none !important;
+  }
+  #paper {
+    display: block;
+    color: #181827;
+    font-size: 11pt;
+    orphans: 3;
+    widows: 3;
+  }
+  #paper h3 {
+    color: #41389a;
+    break-after: avoid;
+    margin: 18px 0 4px;
+  }
+  #paper div:first-child h3 {
+    font-size: 10pt;
+    color: #585864;
+  }
+  #paper div:nth-child(2) h3 {
+    font-size: 22pt;
+  }
+}
+.auth label {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.auth input {
+  min-width: 0;
+}
+.delivery {
+  width: 100%;
+}
+.shell nav .logo {
+  order: -1;
+}
+.desk .row > * {
+  max-width: 100%;
+}
+.desk input {
+  min-width: 0;
+}
+.desk .stack {
+  overflow-wrap: anywhere;
+}
