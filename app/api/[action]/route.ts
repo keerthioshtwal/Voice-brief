@@ -1,6 +1,11 @@
 import { decode, Failure } from "../../../lib/audio";
 import { generate, transcriber } from "../../../lib/provider";
 import { request } from "../../../lib/schema";
+import { limits, checkTotals } from "../../../lib/limits";
+import { z } from "zod";
+import { snapshot } from "../../../lib/context/model";
+import { analyze } from "../../../lib/context/pipeline";
+import { receipt, validateMedia } from "../../../lib/context/receipt";
 export const runtime = "nodejs";
 export const maxDuration = 150;
 let until = 0,
@@ -51,6 +56,22 @@ export async function POST(
     if (req.headers.get("x-voicebrief") !== "1")
       throw new Failure("Missing request header.", 403);
     const { action } = await params;
+    if (
+      action === "conversation" ||
+      (action === "generate-brief" && req.headers.get("x-context") === "2")
+    ) {
+      const raw = await body(req, 600000);
+      let parsed;
+      try {
+        parsed = snapshot.parse(JSON.parse(raw.toString()));
+      } catch {
+        throw new Failure(
+          "Invalid conversation. Check limits, missing notes and segment IDs.",
+        );
+      }
+      validateMedia(parsed);
+      return Response.json(await analyze(parsed, undefined, req.signal));
+    }
     if (action === "generate-brief") {
       const raw = await body(req, 160000);
       let value;
@@ -67,12 +88,48 @@ export async function POST(
     }
     if (!["preview", "transcribe"].includes(action))
       throw new Failure("Unknown action.", 404);
-    const wav = await decode(await body(req, 1e7));
+    const data = await body(req, limits.bytes);
+    const wav = await decode(data);
+    const siblings = req.headers.get("x-siblings");
+    if (siblings) {
+      let manifest;
+      try {
+        manifest = z
+          .array(
+            z.strictObject({
+              bytes: z.int().nonnegative().max(limits.bytes),
+              seconds: z.number().nonnegative().max(limits.seconds),
+              receipt: z.string().max(128),
+            }),
+          )
+          .max(limits.notes - 1)
+          .parse(JSON.parse(siblings));
+      } catch {
+        throw new Failure("Invalid recording manifest.");
+      }
+      if (
+        manifest.some(
+          (n) => n.seconds && n.receipt !== receipt(n.bytes, n.seconds),
+        )
+      )
+        throw new Failure(
+          "Recording preview expired. Refresh the affected previews.",
+        );
+      const error = checkTotals([
+        ...manifest,
+        { bytes: data.length, seconds: (wav.length - 44) / 32000 },
+      ]);
+      if (error) throw new Failure(error);
+    }
     return action === "preview"
       ? new Response(new Uint8Array(wav), {
-          headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" },
+          headers: {
+            "x-receipt": receipt(data.length, (wav.length - 44) / 32000),
+            "Content-Type": "audio/wav",
+            "Cache-Control": "no-store",
+          },
         })
-      : Response.json(await transcriber().transcribe(wav));
+      : Response.json(await transcriber().transcribe(wav, req.signal));
   } catch (e) {
     const err =
       e instanceof Failure

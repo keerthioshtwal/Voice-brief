@@ -9,8 +9,15 @@ export type Provider = (
   input: string,
   shape: z.ZodType,
   wav?: Buffer,
+  cancellation?: AbortSignal,
 ) => Promise<string>;
-export const gemini: Provider = async (prompt, input, shape, wav) => {
+export const gemini: Provider = async (
+  prompt,
+  input,
+  shape,
+  wav,
+  cancellation,
+) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey)
     throw new Failure(
@@ -18,7 +25,10 @@ export const gemini: Provider = async (prompt, input, shape, wav) => {
       503,
     );
   const ai = new GoogleGenAI({ apiKey });
-  const signal = AbortSignal.timeout(55000);
+  const timeout = AbortSignal.timeout(55000);
+  const signal = cancellation
+    ? AbortSignal.any([timeout, cancellation])
+    : timeout;
   try {
     const json = z.toJSONSchema(shape, { target: "draft-7" });
     delete json.$schema;
@@ -73,11 +83,11 @@ function parse<T extends z.ZodType>(shape: T, s: string) {
   }
 }
 export interface Transcriber {
-  transcribe(wav: Buffer): Promise<Transcript>;
+  transcribe(wav: Buffer, signal?: AbortSignal): Promise<Transcript>;
 }
 export function transcriber(call = gemini): Transcriber {
   return {
-    async transcribe(wav) {
+    async transcribe(wav, signal) {
       const durationSeconds = (wav.length - 44) / 32000;
       const result = parse(
         speech,
@@ -86,6 +96,7 @@ export function transcriber(call = gemini): Transcriber {
           "Duration in seconds " + durationSeconds,
           speech,
           wav,
+          signal,
         ),
       );
       if (!result.segments.length)

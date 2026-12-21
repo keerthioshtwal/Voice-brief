@@ -1,6 +1,6 @@
 import type { Input, Result, Brief } from "./schema";
 const norm = (s: string) => s.normalize("NFC").replace(/\s+/gu, " ").trim();
-function recover(text: string, quote: string) {
+export function recover(text: string, quote: string) {
   const q = norm(quote);
   if (!q) return;
   if (text.includes(quote)) return quote;

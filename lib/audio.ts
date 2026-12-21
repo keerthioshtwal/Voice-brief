@@ -1,3 +1,4 @@
+import { limits } from "./limits";
 import { spawn } from "node:child_process";
 import {
   mkdtempSync,
@@ -20,7 +21,8 @@ export class Failure extends Error {
 }
 export function decode(input: Buffer) {
   if (!input.length) throw new Failure("Empty recording.");
-  if (input.length > 1e7) throw new Failure("File exceeds 10 MB.");
+  if (input.length > limits.bytes)
+    throw new Failure("File exceeds " + limits.bytes / 1e6 + " MB.");
   const head = input.toString("latin1", 0, 12);
   const format = head.startsWith("OggS")
     ? "ogg"
@@ -92,7 +94,7 @@ export function decode(input: Buffer) {
         "-ar",
         "16000",
         "-t",
-        "301",
+        String(limits.seconds + 1),
         "-f",
         "s16le",
         "pipe:1",
@@ -117,9 +119,11 @@ export function decode(input: Buffer) {
     let bytes = 0;
     child.stdout!.on("data", (b) => {
       bytes += b.length;
-      if (bytes > 9600000) {
+      if (bytes > limits.seconds * 32000) {
         child.kill("SIGKILL");
-        reject(new Failure("Recording exceeds 5 minutes."));
+        reject(
+          new Failure("Recording exceeds " + limits.seconds / 60 + " minutes."),
+        );
         return;
       }
       chunks.push(b);
@@ -141,8 +145,10 @@ export function decode(input: Buffer) {
           ),
         );
       if (!pcm.length) return reject(new Failure("Empty audio stream."));
-      if (pcm.length > 9600000)
-        return reject(new Failure("Recording exceeds 5 minutes."));
+      if (pcm.length > limits.seconds * 32000)
+        return reject(
+          new Failure("Recording exceeds " + limits.seconds / 60 + " minutes."),
+        );
       if (
         !new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2).some(
           (x) => Math.abs(x) > 20,

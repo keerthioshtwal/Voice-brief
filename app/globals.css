@@ -464,3 +464,171 @@ button {
     transition: none;
   }
 }
+.heading {
+  margin: 36px 0 5px;
+}
+.heading input,
+.menu input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 7px;
+  border-radius: 6px;
+  min-width: 0;
+  flex: 1;
+  cursor: text;
+}
+.heading input {
+  font-size: 29px;
+  font-weight: 630;
+  letter-spacing: -1px;
+  border-color: transparent;
+  padding: 0;
+  flex: 1 1 270px;
+}
+.heading input:hover {
+  border-color: var(--border);
+}
+.compact,
+.note {
+  padding: 16px 20px;
+}
+.note {
+  gap: 8px;
+  min-width: 0;
+}
+.note button {
+  padding: 6px 8px;
+}
+.note.playing {
+  border-color: var(--accent);
+}
+.number {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: grab;
+}
+.menu {
+  position: relative;
+  padding: 0;
+}
+.menu summary {
+  list-style: none;
+  display: flex;
+  padding: 9px;
+}
+.menu .stack {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  width: min(270px, 76vw);
+  padding: 16px;
+  z-index: 5;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 20px #0912351a;
+}
+.transcript[open] + .preview {
+  display: none;
+}
+.preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.selected {
+  background: var(--tint);
+  border-left: 3px solid var(--accent);
+}
+.matched {
+  color: #15805e;
+}
+.dark .matched {
+  color: #6adbb1;
+}
+.review {
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.instruction {
+  flex: 1;
+  min-width: 90px;
+}
+input:checked ~ .instruction {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+select {
+  padding: 8px;
+  max-width: 100%;
+}
+dialog {
+  max-height: 88dvh;
+  overflow: auto;
+}
+dialog .stack {
+  gap: 10px;
+}
+.left,
+.stack > * {
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .heading input {
+    font-size: 24px;
+  }
+  .note {
+    padding: 12px;
+  }
+  .note .row {
+    gap: 4px;
+  }
+}
+.privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 8px;
+}
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 16px;
+}
+.decisions b {
+  display: block;
+  text-transform: capitalize;
+  font-weight: 580;
+}
+.decisions small {
+  display: block;
+}
+.decisions p {
+  grid-column: 1/-1;
+}
+.note:has(.menu[open]) {
+  z-index: 3;
+}
+.note.dropTarget {
+  outline: 2px dashed var(--accent);
+  background: var(--tint);
+}
+.number {
+  touch-action: none;
+  user-select: none;
+}
+.number:active {
+  cursor: grabbing;
+}

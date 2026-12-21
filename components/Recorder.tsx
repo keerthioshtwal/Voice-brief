@@ -1,3 +1,4 @@
+import { limits } from "../lib/limits";
 import { useState, useRef, useEffect } from "react";
 import { Mic, Square } from "lucide-react";
 import { clock } from "./ui";
@@ -76,9 +77,13 @@ export function Recorder({ onFile }: { onFile: (f: File) => void }) {
         if (id !== version.current) return;
         cleanup.current();
         const f = new File(parts, "Voice recording", { type: mimeType });
-        if (!f.size || f.size > 1e7) {
+        if (!f.size || f.size > limits.bytes) {
           reset();
-          return fail(f.size ? "Recording exceeds 10 MB." : "Empty recording.");
+          return fail(
+            f.size
+              ? "Recording exceeds " + limits.bytes / 1e6 + " MB."
+              : "Empty recording.",
+          );
         }
         file.current = f;
         const url = URL.createObjectURL(f);
@@ -98,7 +103,7 @@ export function Recorder({ onFile }: { onFile: (f: File) => void }) {
           tick(ms / 1000);
           an.getByteFrequencyData(data);
           meter(Math.max(...data));
-          if (ms >= 299700) rec.stop();
+          if (ms >= limits.seconds * 1000 - 300) rec.stop();
         }
         last = now;
       }, 80);
@@ -146,7 +151,7 @@ export function Recorder({ onFile }: { onFile: (f: File) => void }) {
             <>
               <span className="error">● {paused ? "Paused" : "Recording"}</span>
               <time>
-                {clock(elapsed)} · {clock(300 - elapsed)} left
+                {clock(elapsed)} · {clock(limits.seconds - elapsed)} left
               </time>
               <meter
                 aria-label="Microphone level"
