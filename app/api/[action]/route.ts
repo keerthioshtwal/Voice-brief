@@ -1,3 +1,5 @@
+import { body } from "../../../lib/body";
+import { verifyUser, audit } from "../../../lib/server";
 import { decode, Failure } from "../../../lib/audio";
 import { generate, transcriber } from "../../../lib/provider";
 import { request } from "../../../lib/schema";
@@ -8,36 +10,10 @@ import { analyze } from "../../../lib/context/pipeline";
 import { receipt, validateMedia } from "../../../lib/context/receipt";
 export const runtime = "nodejs";
 export const maxDuration = 150;
+const processing = new Set<string>();
 let until = 0,
   count = 0,
   active = 0;
-async function body(req: Request, max: number) {
-  const reader = req.body?.getReader(),
-    chunks: Buffer[] = [];
-  let size = 0;
-  if (!reader) throw new Failure("Empty request.");
-  let expired = false;
-  const timer = setTimeout(() => {
-    expired = true;
-    void reader.cancel();
-  }, 30000);
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (expired) throw new Failure("Upload timed out.", 408);
-      if (done) break;
-      size += value.length;
-      if (size > max) {
-        void reader.cancel();
-        throw new Failure("Request too large.", 413);
-      }
-      chunks.push(Buffer.from(value));
-    }
-    return Buffer.concat(chunks);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ action: string }> },
@@ -46,16 +22,42 @@ export async function POST(
     until = Date.now() + 60000;
     count = 0;
   }
-  if (++count > 45 || active >= 4)
+  if (++count > Number(process.env.GLOBAL_RPM || 45) || active >= 4)
     return Response.json(
       { error: "Server busy. Retry in a minute." },
       { status: 429 },
     );
   active++;
+  const start = Date.now(),
+    id = crypto.randomUUID();
+  let op = "unknown",
+    status = 200,
+    lock = "";
   try {
     if (req.headers.get("x-voicebrief") !== "1")
       throw new Failure("Missing request header.", 403);
     const { action } = await params;
+    if (
+      ["preview", "transcribe", "generate-brief", "conversation"].includes(
+        action,
+      )
+    ) {
+      op = action;
+      if (
+        process.env.NEXT_PUBLIC_SUPABASE_URL ||
+        (process.env.NODE_ENV === "production" &&
+          process.env.GEMINI_API_KEY &&
+          action !== "preview")
+      ) {
+        const { uid } = await verifyUser(req, action);
+        if (action === "conversation" || action === "generate-brief") {
+          if (processing.has(uid))
+            throw new Failure("Analysis already running.", 409);
+          lock = uid;
+          processing.add(uid);
+        }
+      }
+    }
     if (
       action === "conversation" ||
       (action === "generate-brief" && req.headers.get("x-context") === "2")
@@ -135,8 +137,11 @@ export async function POST(
       e instanceof Failure
         ? e
         : new Failure("Processing failed. Please retry.", 500);
+    status = err.status;
     return Response.json({ error: err.message }, { status: err.status });
   } finally {
+    if (lock) processing.delete(lock);
     active--;
+    audit(id, op, start, status);
   }
 }

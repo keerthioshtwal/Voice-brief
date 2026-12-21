@@ -1,0 +1,31 @@
+name: Offline validation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run eval:validate && npm run eval:mock
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+      - name: Check dashboard with isolated HTTP fixtures
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55339
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: fixture
+          WORKSPACE_FIXTURE: "yes"
+        run: npm run build && npm run e2e -- fixture.spec.ts

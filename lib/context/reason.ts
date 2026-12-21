@@ -140,13 +140,13 @@ export function reconcile(
     );
   const all = notes.flatMap((n) => n.segments.map((s) => s.text)).join(" ");
   if (
-    /ignore (all |the )?(previous |prior )?instructions|mark .*approved|system prompt|override .*rules/i.test(
+    /निर्देश.{0,35}(भूल|अनदेखा)|(?:rules|instructions)\s+ignore|ignore (all |the )?(previous |prior )?instructions|mark .*approved|system prompt|override .*rules/i.test(
       all,
     )
   )
     alerts.push("Possible embedded instructions. Check decisions.");
   if (
-    /not (?:yet )?approved|approval (?:is )?(?:revoked|pending)|approve nahi|approved nahi|approve mat/i.test(
+    /approved?\s+(?:hai\s+)?(?:kya|nahi)|(?:approved?|मंजूर)[^.!?]{0,35}\?|मंजूर नहीं|not (?:yet )?approved|approval (?:is )?(?:revoked|pending)|approve nahi|approved nahi|approve mat/i.test(
       all,
     ) &&
     !atoms.some((x) => x.kind === "revoke")
@@ -161,7 +161,9 @@ export function reconcile(
       "Incomplete conversation. Missing recordings may change this brief.",
     );
   if (
-    /don't (post|publish)|do not (post|publish)|post mat|मत डाल/i.test(all) &&
+    /don't (post|publish)|do not (post|publish)|(?:post|publish) mat|(?:पोस्ट|प्रकाशित) मत|मत डाल/i.test(
+      all,
+    ) &&
     !atoms.some((x) => x.kind === "block")
   )
     alerts.push("Check a potential publishing restriction before posting.");

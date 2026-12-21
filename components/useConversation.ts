@@ -20,25 +20,29 @@ type Job = {
   controller: AbortController;
   type: "preview" | "transcribe";
 };
-export function useConversation(demo?: Demo) {
+import { authorization } from "../lib/account";
+import type { Saved } from "../lib/projects";
+export function useConversation(demo?: Demo, saved?: Saved) {
   const [notes, set] = useState<Recording[]>(() =>
-    demo
-      ? demoNotes(demo).map((n, i) => {
-          const segments = n.segments.map((s) => ({
-            ...s,
-            startMs: null,
-            endMs: null,
-          }));
-          return {
-            ...n,
-            name: "Message " + (i + 1),
-            message: "",
-            segments,
-            original: { segments, language: "Hinglish", durationSeconds: 0 },
-            status: "Completed",
-          };
-        })
-      : [],
+    saved
+      ? saved.notes
+      : demo
+        ? demoNotes(demo).map((n, i) => {
+            const segments = n.segments.map((s) => ({
+              ...s,
+              startMs: null,
+              endMs: null,
+            }));
+            return {
+              ...n,
+              name: "Message " + (i + 1),
+              message: "",
+              segments,
+              original: { segments, language: "Hinglish", durationSeconds: 0 },
+              status: "Completed",
+            };
+          })
+        : [],
   );
   const live = useRef(notes),
     jobs = useRef<Job[]>([]),
@@ -46,10 +50,19 @@ export function useConversation(demo?: Demo) {
     generation = useRef<AbortController | null>(null);
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
-    [confirmed, confirm] = useState(!!demo),
-    [analysis, show] = useState<Analysis | Brief>(),
+    [confirmed, confirm] = useState(saved?.analysis.confirmed ?? !!demo),
+    [analysis, show] = useState<Analysis | Brief | undefined>(saved?.analysis),
     [stale, expire] = useState(false);
   const [version, bump] = useState(0);
+  useEffect(() => {
+    if (!notes.length || demo) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [notes, demo]);
   function store(next: Recording[]) {
     live.current = next;
     set(next);
@@ -102,6 +115,8 @@ export function useConversation(demo?: Demo) {
       } = j;
       try {
         const n = live.current.find((x) => x.id === id)!;
+        if (!n.file)
+          throw Error("Original unavailable. Add the recording again.");
         patch(id, {
           status: type === "preview" ? "Validating" : "Transcribing",
           error: "",
@@ -113,6 +128,7 @@ export function useConversation(demo?: Demo) {
           method: "POST",
           headers: {
             "x-voicebrief": "1",
+            ...(await authorization()),
             "x-siblings": JSON.stringify(siblings),
           },
           body: n.file,
@@ -291,7 +307,11 @@ export function useConversation(demo?: Demo) {
           "/api/" + (notes.length === 1 ? "generate-brief" : "conversation"),
           {
             method: "POST",
-            headers: { "x-voicebrief": "1", "x-context": "2" },
+            headers: {
+              "x-voicebrief": "1",
+              ...(await authorization()),
+              "x-context": "2",
+            },
             body: JSON.stringify(snapshot),
             signal: c.signal,
           },

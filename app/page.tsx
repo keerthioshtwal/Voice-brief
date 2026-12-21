@@ -1,4 +1,7 @@
 "use client";
+import { account } from "../lib/account";
+import { reopen } from "../components/Save";
+import type { Project } from "../lib/projects";
 import { useState, useRef, useEffect } from "react";
 import { Moon, Sun, Plus, FileText, ListChecks, Play } from "lucide-react";
 import { Conversation } from "../components/Conversation";
@@ -12,6 +15,40 @@ export default function Home() {
   const [dark, theme] = useState(false),
     [session, start] = useState({ key: 0, index: -1 }),
     [active, flag] = useState(false);
+  const [initial, load] = useState<Project>(),
+    [problem, warn] = useState("");
+  useEffect(() => {
+    const p = new URLSearchParams(location.search),
+      id = p.get("brief");
+    if (id)
+      void reopen(id)
+        .then((x) => {
+          load(x);
+          start({ key: 1, index: -1 });
+          flag(true);
+        })
+        .catch(() => warn("Could not reopen. Check your session and reload."));
+    else if (p.has("sample"))
+      queueMicrotask(() => {
+        start({ key: 1, index: samples.length });
+        flag(true);
+      });
+  }, []);
+  useEffect(() => {
+    if (!account) return;
+    const { data } = account.auth.onAuthStateChange((event, session) => {
+      if (
+        event === "SIGNED_OUT" ||
+        (initial && session && session.user.id !== initial.workspace)
+      ) {
+        load(undefined);
+        start((prev) => ({ key: prev.key + 1, index: -1 }));
+        flag(false);
+        warn("Session ended. Reopen your saved brief after signing in.");
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [initial]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const pref = localStorage.getItem("theme");
@@ -24,6 +61,15 @@ export default function Home() {
     );
   }, []);
   function reset(index = -1) {
+    if (
+      active &&
+      session.index < 0 &&
+      !confirm("Clear the current session and unsaved changes?")
+    )
+      return;
+    warn("");
+    load(undefined);
+    window.history.replaceState(null, "", "/");
     start({ key: session.key + 1, index });
     flag(index >= 0);
     dialog.current?.close();
@@ -32,6 +78,9 @@ export default function Home() {
     <div className={"shell" + (dark ? " dark" : "")}>
       <header>
         <nav>
+          <a href="/workspace" target="_blank" rel="noopener">
+            Workspace
+          </a>
           <div className="logo">
             <Wave values={[8, 17, 24, 14, 8]} />
             VoiceBrief
@@ -90,12 +139,18 @@ export default function Home() {
           <button onClick={() => dialog.current?.close()}>Cancel</button>
         </div>
       </dialog>
+      {problem && <p role="alert">{problem}</p>}
       {samples[session.index] ? (
         <Legacy key={session.key} sample={samples[session.index]} />
       ) : (
         <Conversation
+          initial={initial}
           key={session.key}
-          demo={demos[session.index - samples.length]}
+          demo={
+            initial
+              ? demos.find((d) => d.name === initial.payload.demo)
+              : demos[session.index - samples.length]
+          }
           activate={() => flag(true)}
         />
       )}

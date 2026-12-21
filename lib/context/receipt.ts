@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import type { Snapshot } from "./model";
 import { Failure } from "../audio";
-const secret = randomBytes(32);
+const secret = process.env.RECEIPT_SECRET || randomBytes(32);
 export function receipt(bytes: number, seconds: number) {
   return createHmac("sha256", secret)
     .update(JSON.stringify([bytes, seconds]))

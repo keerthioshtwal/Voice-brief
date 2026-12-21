@@ -1,3 +1,4 @@
+import type { Project } from "../lib/projects";
 import { useState, useRef } from "react";
 import {
   AudioLines,
@@ -17,16 +18,19 @@ import { limits } from "../lib/limits";
 export function Conversation({
   demo,
   activate,
+  initial,
 }: {
+  initial?: Project;
   demo?: Demo;
   activate: () => void;
 }) {
+  const [project, updated] = useState(initial);
   const [savedDraft, saveDraft] = useState(""),
-    c = useConversation(demo),
+    c = useConversation(demo, initial?.payload),
     input = useRef<HTMLInputElement>(null),
     replace = useRef<string | undefined>(undefined),
     [drag, hover] = useState(false),
-    [name, title] = useState(demo?.name || "New voice brief");
+    [name, title] = useState(initial?.name || demo?.name || "New voice brief");
   const { notes, analysis } = c;
   const total = notes.reduce((a, n) => a + n.seconds, 0);
   const ready = notes.filter((n) => n.original).length;
@@ -87,7 +91,7 @@ export function Conversation({
               " min · " +
               ready +
               " transcribed"
-            : "Turn client voice notes into clear revision instructions."}
+            : "Preview sends audio to this server. Live AI uses Google Gemini. Audio stays temporary unless you choose to save it."}
       </p>
       <div className={"grid" + (drag ? " drag" : "")}>
         <div className="left">
@@ -250,6 +254,10 @@ export function Conversation({
             </div>
           ) : analysis && "atoms" in analysis ? (
             <ContextBrief
+              onSaved={updated}
+              initial={project}
+              restored={c.version === 0 ? initial?.payload : undefined}
+              demoName={demo?.name}
               key={c.version}
               onDraft={saveDraft}
               analysis={analysis}

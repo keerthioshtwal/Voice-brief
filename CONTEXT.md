@@ -1,3 +1,7 @@
+# Historical Phase 2 reasoning notes
+
+For the current workspace and storage lifecycle, see [Architecture](docs/ARCHITECTURE.md) and [Privacy](docs/PRIVACY.md). The session-only descriptions below apply to the original Phase 2 release.
+
 # Contextual reasoning in VoiceBrief AI
 
 ## What changes over time

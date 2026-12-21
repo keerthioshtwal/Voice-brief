@@ -10,6 +10,7 @@ export type Provider = (
   shape: z.ZodType,
   wav?: Buffer,
   cancellation?: AbortSignal,
+  usage?: (input: number, output: number) => void,
 ) => Promise<string>;
 export const gemini: Provider = async (
   prompt,
@@ -17,6 +18,7 @@ export const gemini: Provider = async (
   shape,
   wav,
   cancellation,
+  usage,
 ) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey)
@@ -52,10 +54,13 @@ export const gemini: Provider = async (
         responseMimeType: "application/json",
         responseJsonSchema: json,
         abortSignal: signal,
-        httpOptions: { timeout: 55000 },
+        httpOptions: { timeout: 55000, retryOptions: { attempts: 1 } },
         maxOutputTokens: 16000,
       },
     });
+    const m = response.usageMetadata;
+    if (m?.promptTokenCount != null && m.totalTokenCount != null)
+      usage?.(m.promptTokenCount, m.totalTokenCount - m.promptTokenCount);
     return response.text || "";
   } catch (e) {
     const status = (e as { status?: number }).status;

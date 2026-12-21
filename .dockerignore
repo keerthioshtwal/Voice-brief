@@ -9,3 +9,13 @@ next-env.d.ts
 
 .git
 screenshots
+
+private-eval/
+*.wav
+*.ogg
+*.opus
+*.m4a
+*.mp3
+evaluation-results/private/
+.env.local
+*.log

@@ -66,7 +66,9 @@ export function decisions(a: Analysis) {
   const hold = relevant.some(
     (x) =>
       x.kind === "block" ||
-      /don't post|do not (post|publish)|post mat|मत डाल/i.test(x.quote),
+      /don't (post|publish)|do not (post|publish)|(?:post|publish) mat|(?:पोस्ट|प्रकाशित) मत|मत डाल/i.test(
+        x.quote,
+      ),
   );
   const allow = relevant.some(
     (x) =>
