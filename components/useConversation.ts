@@ -1,0 +1,340 @@
+import { useState, useRef, useEffect } from "react";
+import { checkTotals, limits } from "../lib/limits";
+import type { Segment, Transcript, Brief } from "../lib/schema";
+import type { Note, Snapshot, Analysis } from "../lib/context/model";
+import { demoAnalysis, demoNotes, demos } from "../lib/context/demos";
+export type Demo = (typeof demos)[number];
+export type Recording = Omit<Note, "segments"> & {
+  file?: File;
+  wav?: ArrayBuffer;
+  name: string;
+  message: string;
+  original?: Transcript;
+  segments: Segment[];
+  status: string;
+  error?: string;
+};
+type Job = {
+  started?: boolean;
+  id: string;
+  controller: AbortController;
+  type: "preview" | "transcribe";
+};
+export function useConversation(demo?: Demo) {
+  const [notes, set] = useState<Recording[]>(() =>
+    demo
+      ? demoNotes(demo).map((n, i) => {
+          const segments = n.segments.map((s) => ({
+            ...s,
+            startMs: null,
+            endMs: null,
+          }));
+          return {
+            ...n,
+            name: "Message " + (i + 1),
+            message: "",
+            segments,
+            original: { segments, language: "Hinglish", durationSeconds: 0 },
+            status: "Completed",
+          };
+        })
+      : [],
+  );
+  const live = useRef(notes),
+    jobs = useRef<Job[]>([]),
+    running = useRef(0),
+    generation = useRef<AbortController | null>(null);
+  const [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [confirmed, confirm] = useState(!!demo),
+    [analysis, show] = useState<Analysis | Brief>(),
+    [stale, expire] = useState(false);
+  const [version, bump] = useState(0);
+  function store(next: Recording[]) {
+    live.current = next;
+    set(next);
+  }
+  function stop() {
+    generation.current?.abort();
+    wait(false);
+  }
+  function invalidate(order = false) {
+    stop();
+    expire(true);
+    if (order) confirm(false);
+  }
+  function patch(id: string, fields: Partial<Recording>) {
+    store(live.current.map((n) => (n.id === id ? { ...n, ...fields } : n)));
+  }
+  function change(id: string, fields: Partial<Recording>) {
+    if (
+      fields.speaker !== undefined ||
+      fields.message !== undefined ||
+      fields.segments
+    )
+      invalidate(fields.message !== undefined);
+    patch(id, fields);
+  }
+  function cancel(id: string) {
+    for (const j of jobs.current) if (j.id === id) j.controller.abort();
+    jobs.current = jobs.current.filter((j) => j.id !== id);
+    patch(id, { status: "Cancelled" });
+  }
+  useEffect(() => {
+    const list = jobs;
+    return () => {
+      generation.current?.abort();
+      list.current.forEach((j) => j.controller.abort());
+      list.current = [];
+    };
+  }, []);
+  async function pump() {
+    if (running.current < limits.workers) {
+      const j = jobs.current.find((x) => !x.started);
+      if (!j) return;
+      j.started = true;
+      running.current++;
+      void pump();
+      const {
+        id,
+        type,
+        controller: { signal },
+      } = j;
+      try {
+        const n = live.current.find((x) => x.id === id)!;
+        patch(id, {
+          status: type === "preview" ? "Validating" : "Transcribing",
+          error: "",
+        });
+        const siblings = live.current
+          .filter((t) => t.id !== id)
+          .map(({ bytes, seconds, receipt }) => ({ bytes, seconds, receipt }));
+        const r = await fetch("/api/" + type, {
+          method: "POST",
+          headers: {
+            "x-voicebrief": "1",
+            "x-siblings": JSON.stringify(siblings),
+          },
+          body: n.file,
+          signal,
+        });
+        if (!r.ok) throw Error((await r.json()).error);
+        if (type === "preview") {
+          const wav = await r.arrayBuffer();
+          if (signal.aborted) return;
+          const seconds = (wav.byteLength - 44) / 32000;
+          const err = checkTotals(
+            live.current.map((x) => (x.id === id ? { ...x, seconds } : x)),
+          );
+          if (err) throw Error(err);
+          patch(id, {
+            wav,
+            seconds,
+            receipt: r.headers.get("x-receipt") || "",
+            status: "Pending",
+          });
+        } else {
+          const original: Transcript = await r.json();
+          if (signal.aborted) return;
+          patch(id, {
+            original,
+            segments: original.segments,
+            status: "Completed",
+            revision: n.revision + 1,
+          });
+          invalidate();
+        }
+      } catch (e) {
+        if (!signal.aborted)
+          patch(id, {
+            error: e instanceof Error ? e.message : "Request failed",
+            status: "Failed",
+          });
+      } finally {
+        running.current--;
+        jobs.current = jobs.current.filter((x) => x !== j);
+        void pump();
+      }
+    }
+  }
+  function enqueue(ids: string[]) {
+    for (const id of ids) {
+      const n = live.current.find((x) => x.id === id);
+      if (!n || n.original || jobs.current.some((x) => x.id === id)) continue;
+      jobs.current.push({
+        id,
+        controller: new AbortController(),
+        type: n.wav ? "transcribe" : "preview",
+      });
+      patch(id, { status: "Queued", error: "" });
+    }
+    void pump();
+  }
+  function add(files: File[], replace?: string) {
+    if (!files.length || demo) return;
+    const fresh: Recording[] = files.map((file) => ({
+      file,
+      id: crypto.randomUUID(),
+      revision: 0,
+      segments: [],
+      bytes: file.size,
+      seconds: 0,
+      receipt: "",
+      name: file.name.slice(0, 100),
+      speaker: "",
+      message: "",
+      status: "Queued",
+    }));
+    if (files.length > limits.notes)
+      return fail("Maximum " + limits.notes + " recordings per brief.");
+    const next = replace
+      ? live.current.map((n) => (n.id === replace ? fresh[0] : n))
+      : [...live.current, ...fresh];
+    const err = checkTotals(next);
+    if (err) return fail(err);
+    if (files.some((f) => !f.size || f.size > limits.bytes))
+      return fail(
+        "Select nonempty files up to " + limits.bytes / 1e6 + " MB each.",
+      );
+    if (replace) {
+      if (
+        !window.confirm(
+          "Replace this recording and discard its transcript and reviews?",
+        )
+      )
+        return;
+      cancel(replace);
+    }
+    fail("");
+    invalidate(true);
+    store(next);
+    enqueue(fresh.map((n) => n.id));
+  }
+  function remove(id: string) {
+    if (
+      !window.confirm("Remove this note and invalidate its dependent reviews?")
+    )
+      return;
+    cancel(id);
+    invalidate(true);
+    store(live.current.filter((x) => x.id !== id));
+  }
+  function move(from: number, to: number) {
+    if (from === to || to < 0 || from < 0 || to >= notes.length) return;
+    const next = [...live.current];
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    invalidate(true);
+    store(next);
+  }
+  const partial = notes.some((n) => !n.original);
+  const changed = notes.some((n) =>
+    n.segments.some((s, i) => s.text !== n.original?.segments[i].text),
+  );
+  async function generate() {
+    if (
+      busy ||
+      (generation.current && !generation.current.signal.aborted) ||
+      !notes.length
+    )
+      return;
+    if (
+      partial &&
+      !window.confirm(
+        "Analyze only completed recordings? This incomplete brief cannot grant approval or publishing clearance.",
+      )
+    )
+      return;
+    if (
+      analysis &&
+      !window.confirm(
+        "Regenerate from this snapshot? Previous task edits, reply and review history will be cleared.",
+      )
+    )
+      return;
+    const snapshot: Snapshot = {
+      confirmed,
+      partial,
+      notes: notes.map(
+        ({
+          id,
+          revision,
+          bytes,
+          seconds,
+          receipt,
+          speaker,
+          segments,
+          original,
+        }) => ({
+          id,
+          revision,
+          bytes,
+          seconds,
+          receipt,
+          speaker,
+          segments: segments.map(({ id, text }, i) => ({
+            id,
+            text,
+            edited: text !== original?.segments[i].text,
+          })),
+        }),
+      ),
+    };
+    const c = new AbortController();
+    generation.current = c;
+    wait(true);
+    fail("");
+    try {
+      let result;
+      if (demo) result = demoAnalysis(demo, snapshot);
+      else {
+        const res = await fetch(
+          "/api/" + (notes.length === 1 ? "generate-brief" : "conversation"),
+          {
+            method: "POST",
+            headers: { "x-voicebrief": "1", "x-context": "2" },
+            body: JSON.stringify(snapshot),
+            signal: c.signal,
+          },
+        );
+        result = await res.json();
+        if (!res.ok) throw Error(result.error);
+      }
+      if (!c.signal.aborted) {
+        show(result);
+        expire(false);
+        bump((x) => x + 1);
+      }
+    } catch (e) {
+      if (!c.signal.aborted)
+        fail(e instanceof Error ? e.message : "Analysis failed. Try again.");
+    } finally {
+      if (generation.current === c) {
+        wait(false);
+        generation.current = null;
+      }
+    }
+  }
+  return {
+    notes,
+    error,
+    busy,
+    confirmed,
+    analysis,
+    stale: !!analysis && stale,
+    version,
+    partial,
+    changed,
+    add,
+    remove,
+    move,
+    change,
+    cancel,
+    enqueue,
+    generate,
+    stop,
+    order: (value: boolean) => {
+      invalidate();
+      confirm(value);
+    },
+  };
+}
