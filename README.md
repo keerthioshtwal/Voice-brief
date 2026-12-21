@@ -87,3 +87,5 @@ The supported deployment target is a Node container. [Vercel Functions limits](h
 ## Next week and roadmap
 
 First collect consented, redacted speech pairs with human transcripts, measure Hindi and Hinglish word and number errors, test approximate timing against manually marked speech and compare dedicated transcription providers behind the interface. Add adversarial multilingual approval tests and evaluate false permissions separately. Exercise iOS recording interruptions and real WhatsApp exports. Before later phases, define retention, deletion and access policies and version the evidence contract. Persistence and collaboration remain outside Phase 1.
+
+Local Docker verification passed on Linux ARM64. The image built from the lockfile, served the workspace with HTTP 200 and returned a 32,044-byte WAV with HTTP 200 from a one-second synthetic Ogg/Opus preview in a network-isolated container.
