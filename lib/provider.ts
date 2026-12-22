@@ -67,11 +67,27 @@ export const gemini: Provider = async (
     return response.text || "";
   } catch (e) {
     const status = (e as { status?: number }).status;
+    const message = e instanceof Error ? e.message : "";
+    const reason =
+      /API_KEY_INVALID|API key not valid|invalid api key|API key expired/i.test(
+        message,
+      )
+        ? "invalid key"
+        : /billing|paid tier/i.test(message)
+          ? "billing"
+          : /schema|properties|unknown name|invalid json/i.test(message)
+            ? "schema"
+            : /location|region/i.test(message)
+              ? "region"
+              : /model/i.test(message)
+                ? "model"
+                : "unknown";
     // Never log provider messages, request contents or credentials.
     console.warn("Gemini request failed", {
       status: typeof status === "number" ? status : null,
       kind: e instanceof TypeError ? "transport" : "provider",
       audio: !!wav,
+      reason,
     });
     if (
       signal.aborted ||
