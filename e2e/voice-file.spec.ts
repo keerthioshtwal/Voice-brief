@@ -1,5 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { samples } from "../lib/samples";
+test("direct voice reply link exposes MP3 controls on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/?voice-reply=1");
+  await expect(
+    page.getByRole("heading", { name: "Send a voice reply" }),
+  ).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Generate MP3" }),
+  ).toBeInViewport();
+});
 import { encodeAudio } from "../lib/opus";
 for (const canShare of [true, false])
   test(

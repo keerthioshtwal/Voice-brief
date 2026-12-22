@@ -20,12 +20,10 @@ export function VoiceFile({
       aria-label="Shareable voice reply"
       onChange={(e) => e.stopPropagation()}
     >
-      <h3>Send a voice reply</h3>
-      <p>
-        Write your reply above in the language you want spoken. Generating an
-        MP3 sends the text to Gemini. These voices are separate from device
-        playback.
-      </p>
+      <small>
+        Generate MP3 sends this text to Gemini for speech. Use the language you
+        wrote in.
+      </small>
       <div className="row">
         <label>
           Reply language

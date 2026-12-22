@@ -131,7 +131,19 @@ export function Speech({ seed }: { seed: string }) {
   }
   return (
     <section className="stack pad" onChange={() => link("")}>
-      <h3>Voice message</h3>
+      <h3>Send a voice reply</h3>
+      <textarea
+        aria-label="Voice message"
+        placeholder="Type or paste your reply here"
+        rows={4}
+        disabled={busy}
+        maxLength={1200}
+        value={text}
+        onChange={(e) => edit(e.target.value)}
+      />
+      <small>{text.length} / 1200 characters</small>
+      <VoiceFile text={text} disabled={busy} />
+      <h3>Device playback</h3>
       <p>
         {desktop ? "Windows audio export" : "On-device voice preview"} · Review
         names, numbers and pronunciation before sharing.
@@ -149,15 +161,6 @@ export function Speech({ seed }: { seed: string }) {
           {desktop ? "Use browser playback" : "Use Windows audio export"}
         </button>
       )}
-      <textarea
-        aria-label="Voice message"
-        rows={6}
-        disabled={busy}
-        maxLength={1200}
-        value={text}
-        onChange={(e) => edit(e.target.value)}
-      />
-      <small>{text.length} / 1200 characters</small>
       {!desktop && !current && (
         <p role="status">
           Waiting for device voices. If none appear, enable a text-to-speech
@@ -217,7 +220,6 @@ export function Speech({ seed }: { seed: string }) {
         </button>
       )}
       {error && <p role="alert">{error}</p>}
-      {!desktop && <VoiceFile text={text} disabled={busy} />}
       {url && (
         <>
           <svg viewBox="0 0 480 72" aria-label="Speech waveform">

@@ -108,7 +108,11 @@ export function Studio({
     [busy, wait] = useState(false);
   useEffect(() => {
     const id = setInterval(() => tick(Date.now()), 15000);
-    const start = setTimeout(() => tick(Date.now()), 0);
+    const start = setTimeout(() => {
+      tick(Date.now());
+      if (new URLSearchParams(location.search).get("voice-reply") === "1")
+        go("Text to voice");
+    }, 0);
     return () => {
       clearTimeout(start);
       clearInterval(id);
