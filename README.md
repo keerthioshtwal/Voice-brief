@@ -1,5 +1,13 @@
 # VoiceBrief AI
 
+**From voice notes to work done.**
+
+Open the [agency workspace](https://voicebrief-ai.vercel.app/) or follow [local setup](docs/LOCAL-SETUP.md). Windows speech synthesis, frame OCR and the Opus export helper require localhost. For other requirements see the [workspace guide](docs/FEATURES.md) and [known limitations](docs/KNOWN-FAILURES.md).
+
+Open Voice briefs, paste a scheduling message, expand **Find & export transcript** and choose **Plan from note**. Confirm the date, then open Calendar. For a complete offline example use **Try sample**, select Music reversal, generate the example brief and choose **Send to my tasks**. Demo records are separate from the session planner.
+
+Use **Settings → Download planner** to save a passphrase-protected file before closing the session. It contains planner records and linked text only. [Storage](docs/DATABASE.md) · [Voice](docs/TRANSCRIPTION.md) · [Speech](docs/TEXT-TO-VOICE.md) · [Review](docs/VIDEO-VERIFICATION.md) · [Calendar](docs/CALENDAR.md) · [Brand memory](docs/BRAND-MEMORY.md) · [Evidence lookup](docs/RAG-SEARCH.md).
+
 [Open VoiceBrief](https://voicebrief-ai.vercel.app/) · [Local setup](#local-setup) · [Deploy on Vercel](docs/DEPLOYMENT.md) · [Privacy](docs/PRIVACY.md)
 
 VoiceBrief turns English, Hindi and Hinglish voice feedback into a revision checklist, source quotes, open questions and a draft client reply. When a client changes their mind, editors can trace the final instruction back to the conversation.

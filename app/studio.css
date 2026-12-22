@@ -1,0 +1,237 @@
+.transcriptTools summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.transcriptTools .row {
+  flex-wrap: wrap;
+}
+.studio {
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr);
+}
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+}
+.rail button {
+  justify-content: flex-start;
+  width: 100%;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 42px;
+  font-weight: 540;
+}
+.rail .fold {
+  margin-bottom: 12px;
+  font-weight: 680;
+}
+.rail small {
+  display: block;
+  margin: 20px 12px 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rail [aria-current],
+.hub [aria-pressed="true"],
+.rail button:not(.primary):hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.rail svg,
+.studioBar svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.mobilebar {
+  display: none;
+}
+.studioBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
+  padding: 8px 4%;
+  border-bottom: 1px solid var(--border);
+}
+.studioBar span {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.studioBar select {
+  max-width: 44%;
+  width: auto;
+}
+.brandHint {
+  padding: 12px 4%;
+  background: var(--tint);
+}
+.studio [hidden] {
+  display: none !important;
+}
+.hub {
+  padding: 28px 0 80px;
+  max-width: 1100px;
+}
+.hub h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+}
+.hub section,
+.entry {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.hub pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studio .hub :is(input, select, textarea, button, video, audio, canvas, svg),
+.studio .row > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.hub input:not([type="checkbox"], [type="color"]),
+.hub select,
+.hub textarea {
+  background: var(--bg);
+  color: var(--ink);
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.hub label {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+  min-width: 0;
+}
+.hub .row,
+.delivery .row {
+  flex-wrap: wrap;
+}
+.hub .row > input:not([type="checkbox"], [type="color"]),
+.hub .row > strong {
+  flex: 1 1 180px;
+}
+.hub .row select {
+  width: auto;
+}
+.hub .row button:not(.primary),
+.hub button:not(.primary):hover {
+  background: var(--soft);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.hub video {
+  width: 100%;
+  max-height: 360px;
+  background: #101116;
+}
+.hub :is(.fields, .panels, .dates) {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.hub .panels {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.hub .dates {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.dates button {
+  display: grid;
+  padding: 12px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.hub :is(.fields, .panels, .dates) > * {
+  min-width: 0;
+}
+.hub time {
+  font:
+    13px ui-monospace,
+    monospace;
+}
+.paste {
+  margin: 12px 0;
+  text-align: left;
+}
+.paste summary,
+.hub summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (min-width: 1101px) {
+  .studio.slim {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .slim .rail :is(span, small) {
+    display: none;
+  }
+  .slim .rail button {
+    justify-content: center;
+  }
+}
+@media (max-width: 1100px) {
+  .studio {
+    display: block;
+  }
+  .mobilebar {
+    display: flex;
+    background: var(--card);
+    padding: 12px 4%;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .rail {
+    display: none;
+    height: auto;
+    position: static;
+  }
+  .rail.expanded {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .rail .fold,
+  .rail small {
+    display: none;
+  }
+  .rail button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .studioBar span {
+    font-size: 11px;
+  }
+  .studioBar select {
+    max-width: 34%;
+  }
+  .studioBar button {
+    padding: 4px;
+  }
+}
+@media print {
+  .rail,
+  .mobilebar,
+  .studioBar,
+  .brandHint {
+    display: none !important;
+  }
+  .studio {
+    display: block;
+  }
+}

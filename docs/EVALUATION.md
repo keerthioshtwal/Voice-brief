@@ -1,5 +1,7 @@
 # Evaluation protocol v1
 
+Local extension. Run npm test for 50 separate deterministic scenarios in tests/studio.test.ts. They exercise deadline parsing, missing time anchors, Unicode lookup, video references, calendar round trips, duplicate handling, reminder changes, external adapter confirmation and subtitle validation. Together with the 60 original scenarios below this covers 110 development checks across two distinct suites. Do not combine their scores. Media tests separately use generated PCM, Ogg Opus, synthetic video, Windows speech and a synthetic OCR price. Citation and translation tests inject model responses. No live speech or held-out quality was measured.
+
 Freeze the JSONL labels before changing prompts. evaluation/development.jsonl has 60 text-only synthetic cases (20 English, 15 Hindi, 25 Hinglish). These use a small set of translated templates. They measure behavior on development inputs only. Never present them as 60 independent agency conversations.
 
 | Command | Scope |

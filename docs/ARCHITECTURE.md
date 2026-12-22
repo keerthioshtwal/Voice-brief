@@ -1,4 +1,12 @@
 # Architecture
+
+## Local agency workspace
+
+Studio wraps the existing editor and keeps independent live-session and fictional planners. A transfer copies the reviewed snapshot, source segments and active work into the selected project. Task identity combines a brief UUID with the work ID. A task with a due time is itself the calendar record. Explicit scheduling uses the local wall clock. Source edits invalidate linked text and flag affected tasks. Planner history is separate from full editor version history.
+
+The local planner is held in React state. Settings supports explicit encrypted file export and restore. A separate optional PostgreSQL planner document supports authenticated saves with optimistic revision checks. See [database](DATABASE.md). Windows-only speech and OCR workers consume data through standard input. The browser keeps video files in object URLs. Frame extraction, RGB comparison and level measurement run in browser memory.
+
+## Existing private workspace
 The Next.js app exposes a demo editor at / and a workspace at /workspace. The browser uses Supabase Auth and the PostgreSQL Data API under the user's JWT. The Node routes verify bearer tokens using [getUser](https://supabase.com/docs/reference/javascript/auth-getuser) before using a separate server client for privileged operations. The admin client bypasses row policies, so every object lookup includes the verified owner. Staff or collaborator access is outside this release.
 
 ```mermaid

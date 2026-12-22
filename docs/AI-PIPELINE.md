@@ -1,4 +1,8 @@
 # Speech and reasoning
+
+Transcript views v1 and evidence lookup v1 use the existing provider. The first validates line indices, coverage and newly introduced numeric tokens. The second accepts only indices into the supplied excerpts. These controls do not establish entailment. Voice language hints come from an allowlist. Schedule parsing, calendar updates, review records, local voice synthesis and pixel comparison are independent of Gemini.
+
+Manual feedback uses a zero-byte, zero-duration note without a recording receipt. Real media claims still need preview receipts. Pasted text is untrusted. Imported documents and text cannot act on the user's behalf. The application never submits an external calendar event or sends a reply.
 MediaRecorder supplies browser-native audio. The queue in components/useConversation.ts uploads raw bytes for preview, then resends originals on explicit transcription. lib/audio.ts bounds bytes and duration, checks container signatures, restricts FFmpeg protocols and codecs and selects the first stream. Seekable M4A uses a temporary descriptor. The mono 16 kHz WAV is speech quality. The user may save this derivative. It loses the original codec and stereo channels.
 
 lib/provider.ts submits inline WAV and system instructions through [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output). Invalid segment bounds discard all timings. Timestamps remain approximate. Original text survives edits. Changes to the source order, text or speaker invalidate the interpretation.

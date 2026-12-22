@@ -1,3 +1,4 @@
+import { useStudio } from "./Studio";
 import { Save } from "./Save";
 import type { Project, Saved } from "../lib/projects";
 import { useState } from "react";
@@ -98,6 +99,7 @@ export function ContextBrief({
     () => restored?.generated || new Date().toISOString(),
   );
   const { decision, work, questions, corrections } = derive(a, history);
+  const studio = useStudio();
   const visible = work
     .filter((t) => edits[t.id] !== null)
     .map((t) => ({
@@ -366,6 +368,39 @@ export function ContextBrief({
       )}
       <hr />
       <h3>Suggested client reply</h3>
+      <details>
+        <summary>Draft options</summary>
+        <div className="row">
+          {Object.entries({
+            Acknowledge:
+              "Thank you for sharing your feedback. We're reviewing the details.",
+            Clarify: questions.length
+              ? "Could you clarify the following? " + questions.join(" ")
+              : "Could you confirm which version these notes refer to?",
+            "Confirm timing":
+              "Could you confirm the preferred delivery date, time and timezone?",
+            "Follow up":
+              "Have you had a chance to review this version? Please confirm any remaining changes.",
+            "Check scope":
+              "Could we confirm the scope and timing of these additional revisions before proceeding?",
+            "Ask to publish":
+              "Could you confirm whether this version is cleared for publishing?",
+          }).map(([label, text]) => (
+            <button
+              key={label}
+              onClick={() => {
+                if (manual && !confirm("Replace your edited reply?")) return;
+                onDraft(text + (blocked ? " We’ll hold off on posting." : ""));
+                write(text + (blocked ? " We’ll hold off on posting." : ""));
+                authored(true);
+                mark(false);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </details>
       {dirty && (
         <p className="warn">
           Checklist changed. Reply outdated. Regenerate or review your draft.
@@ -398,6 +433,30 @@ export function ContextBrief({
           Regenerate reply
         </button>
         {!dirty && <Clip label="Copy reply" text={reply} />}
+        {!dirty && (
+          <button onClick={() => studio.voice(reply)}>Voice reply</button>
+        )}
+        {!!tasks.length && (
+          <button onClick={() => studio.voice(list)}>Read checklist</button>
+        )}
+        {!writing && (
+          <button
+            className="outline"
+            onClick={() =>
+              studio.transfer({
+                name,
+                notes,
+                tasks,
+                body: full(false),
+                reply: dirty ? "" : reply,
+                conflicts: a.conflicts.filter((c) => c.status !== "resolved")
+                  .length,
+              })
+            }
+          >
+            Send to my tasks
+          </button>
+        )}
       </div>
       {!writing && (
         <div className="actions outline">

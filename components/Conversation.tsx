@@ -1,3 +1,4 @@
+import { TranscriptTools } from "./TranscriptTools";
 import type { Project } from "../lib/projects";
 import { useState, useRef } from "react";
 import {
@@ -101,7 +102,7 @@ export function Conversation({
             type="file"
             aria-label="Choose audio"
             multiple
-            accept=".mp3,.wav,.m4a,.ogg,.opus,.webm,audio/*"
+            accept=".mp3,.wav,.m4a,.ogg,.opus,.webm,.mp4,.mov,audio/*"
             onChange={(e) => {
               add(Array.from(e.target.files || []), replace.current);
               e.target.value = "";
@@ -130,6 +131,67 @@ export function Conversation({
                   <small>Drop more audio here or record another note.</small>
                 )}
                 <Recorder onFile={(f) => add([f])} />
+                <details className="paste">
+                  <summary>Language hint · {c.language || "Auto"}</summary>
+                  <label>
+                    Speech language
+                    <select
+                      value={c.language}
+                      onChange={(e) => c.hint(e.target.value)}
+                    >
+                      <option value="">Auto</option>
+                      {[
+                        "English",
+                        "Hindi",
+                        "Hinglish",
+                        "Kannada",
+                        "Tamil",
+                        "Telugu",
+                        "Malayalam",
+                        "Marathi",
+                        "Bengali",
+                        "Gujarati",
+                      ].map((l) => (
+                        <option key={l}>{l}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <small>
+                    Optional hint for the next transcription. Recognition
+                    depends on the provider.
+                  </small>
+                </details>
+                <details className="paste">
+                  <summary>Paste feedback</summary>
+                  <form
+                    className="stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const value = String(
+                        new FormData(e.currentTarget).get("text") || "",
+                      );
+                      if (!value.trim()) return;
+                      activate();
+                      c.paste(value);
+                      if (
+                        value.split(/\r?\n/).length <= 160 &&
+                        value.split(/\r?\n/).every((l) => l.length <= 1200)
+                      )
+                        e.currentTarget.reset();
+                    }}
+                  >
+                    <textarea
+                      name="text"
+                      aria-label="Client feedback"
+                      placeholder="One message per line"
+                      maxLength={limits.context}
+                      required
+                    />
+                    <button disabled={notes.length >= limits.notes}>
+                      Add text note
+                    </button>
+                  </form>
+                </details>
                 <p className="formats">
                   MP3, WAV, M4A, OGG, OPUS, WebM · {limits.bytes / 1e6} MB /{" "}
                   {limits.seconds / 60} min each
@@ -180,7 +242,10 @@ export function Conversation({
             </div>
           )}
           {notes.map((n, i) => (
-            <Card key={n.id} n={n} i={i} c={c} replace={() => pick(n.id)} />
+            <div className="stack" key={n.id}>
+              <Card n={n} i={i} c={c} replace={() => pick(n.id)} />
+              {n.original && <TranscriptTools note={n} />}
+            </div>
           ))}
           {notes.length > 1 && (
             <label>

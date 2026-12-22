@@ -31,3 +31,12 @@ Be ready to run the sample, trace one request, explain which data leaves the bro
 27. **How would this scale?** Use shared receipt secrets, durable jobs with deduplication and a bounded worker pool. Move dashboard reads to paginated metadata. Keep long-running media off constrained function bodies.
 28. **What remains unproven?** Hosted Auth, private storage, true speech quality, device behavior and independent evaluation. Show the status report.
 29. **What would you build next?** Test deletion under interruptions, add independent multilingual speech labels and inspect the most costly false permissions with reviewers.
+30. **How do calendar changes reach tasks?** A calendar entry is a dated item in the same planner. Rescheduling changes that record and resets snooze.
+31. **What happens when a relative date lacks a message date?** The parser abstains. The user must supply the original date and time or fill in a manual commitment.
+32. **How are voice and video timestamps distinguished?** Segment bounds seek audio. Creative markers use spoken references or manual pins within the uploaded video.
+33. **What does a frame comparison establish?** It reports the percentage of sampled pixels crossing an RGB threshold. A human reviews the actual instruction.
+34. **How does evidence lookup handle unsupported citations?** It validates every index against supplied excerpts and displays exact excerpts. Invalid indices cause an error.
+35. **Why does the planner have two storage paths?** A local encrypted file supports offline use. Supabase provides optional account-based persistence and concurrency checks.
+36. **Why separate delivery and publishing decisions?** A client may approve the creative while blocking publication. Human decisions include a version and evidence.
+37. **How does the application count revision rounds?** A person records each completed round. Individual tasks do not increment the counter.
+38. **Why separate mock results from voice quality?** Scripted extraction measures application decisions on fixed inputs. It cannot establish word error rates or pronunciation accuracy.

@@ -10,11 +10,21 @@ test("two personal workspaces, anonymous access, history and stale writes", asyn
  grant usage on schema auth to authenticated;
  create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);`);
     await db.exec(readFileSync("supabase/migrations/001_personal.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/002_planner.sql", "utf8"));
     const a = crypto.randomUUID(),
       b = crypto.randomUUID();
     await db.exec(
       `insert into auth.users values('${a}'),('${b}');insert into workspaces(id) select id from auth.users;set role authenticated;set app.uid='${a}'`,
     );
+    await db.query("insert into planners(workspace,data) values($1,'{}')", [a]);
+    await expect(db.exec("update planners set revision=1")).rejects.toThrow();
+    await db.exec("update planners set revision=2");
+    await db.exec(`set app.uid='${b}'`);
+    expect((await db.query("select * from planners")).rows).toHaveLength(0);
+    await expect(
+      db.query("insert into planners(workspace,data) values($1,'{}')", [a]),
+    ).rejects.toThrow();
+    await db.exec(`set app.uid='${a}'`);
     const quota = () => db.query("select consume($1,'preview',1) as ok", [a]);
     await expect(quota()).rejects.toThrow();
     await db.exec("reset role;set role service_role");

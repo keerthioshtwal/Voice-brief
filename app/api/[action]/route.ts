@@ -1,3 +1,8 @@
+import { opus } from "../../../lib/opus";
+import { cite, retrieval } from "../../../lib/citations";
+import { modeRequest, transform } from "../../../lib/transcriptModes";
+import { ocr } from "../../../lib/ocr";
+import { speak } from "../../../lib/speech";
 import { body } from "../../../lib/body";
 import { verifyUser, audit } from "../../../lib/server";
 import { decode, Failure } from "../../../lib/audio";
@@ -12,6 +17,14 @@ export const runtime = "nodejs";
 export const maxDuration = 150;
 const processing = new Set<string>();
 const guestRequests = new Map<string, number>();
+async function jsonBody(req: Request, size: number) {
+  const bytes = await body(req, size);
+  try {
+    return JSON.parse(bytes.toString());
+  } catch {
+    throw new Failure("Invalid JSON.");
+  }
+}
 let until = 0,
   count = 0,
   active = 0;
@@ -39,10 +52,18 @@ export async function POST(
     if (req.headers.get("x-voicebrief") !== "1")
       throw new Failure("Missing request header.", 403);
     const { action } = await params;
+    if (action === "opus") return await opus(req);
+    if (action === "ocr") return await ocr(req);
+    if (action === "speech") return await speak(req);
     if (
-      ["preview", "transcribe", "generate-brief", "conversation"].includes(
-        action,
-      )
+      [
+        "preview",
+        "transcribe",
+        "generate-brief",
+        "conversation",
+        "transcript-view",
+        "citations",
+      ].includes(action)
     ) {
       op = action;
       const live =
@@ -70,6 +91,16 @@ export async function POST(
           processing.add(uid);
         }
       }
+    }
+    if (action === "citations") {
+      const input = retrieval.safeParse(await jsonBody(req, 160000));
+      if (!input.success) throw new Failure("Invalid query or excerpts.");
+      return Response.json(await cite(input.data, req.signal));
+    }
+    if (action === "transcript-view") {
+      const input = modeRequest.safeParse(await jsonBody(req, 600000));
+      if (!input.success) throw new Failure("Check transcript lines.");
+      return Response.json(await transform(input.data, req.signal));
     }
     if (
       action === "conversation" ||
@@ -144,7 +175,13 @@ export async function POST(
             "Cache-Control": "no-store",
           },
         })
-      : Response.json(await transcriber().transcribe(wav, req.signal));
+      : Response.json(
+          await transcriber().transcribe(
+            wav,
+            req.signal,
+            req.headers.get("x-language") || "",
+          ),
+        );
   } catch (e) {
     const err =
       e instanceof Failure

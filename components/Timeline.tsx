@@ -5,7 +5,7 @@ import { Player } from "./Player";
 import { Clip, clock } from "./ui";
 import type { Atom } from "../lib/context/model";
 const boundaries = new WeakMap<HTMLAudioElement, number>();
-export function replay(a: Atom) {
+export function replay(a: Pick<Atom,"recordingId"|"segmentId">) {
   const card = document.getElementById(a.recordingId);
   if (!card) return;
   const details = card.querySelector<HTMLDetailsElement>(".transcript");

@@ -1,5 +1,6 @@
 "use client";
 import { account } from "../lib/account";
+import { Studio } from "../components/Studio";
 import { reopen } from "../components/Save";
 import type { Project } from "../lib/projects";
 import { useState, useRef, useEffect } from "react";
@@ -76,81 +77,90 @@ export default function Home() {
   }
   return (
     <div className={"shell" + (dark ? " dark" : "")}>
-      <header>
-        <nav>
-          <div className="logo">
-            <Wave values={[8, 17, 24, 14, 8]} />
-            VoiceBrief
+      <Studio
+        demo={session.index >= 0}
+        newBrief={() => reset()}
+        toggle={() => {
+          localStorage.setItem("theme", dark ? "light" : "dark");
+          theme(!dark);
+        }}
+      >
+        <header>
+          <nav>
+            <div className="logo">
+              <Wave values={[8, 17, 24, 14, 8]} />
+              VoiceBrief
+            </div>
+            <button
+              className="accent"
+              onClick={() => dialog.current?.showModal()}
+            >
+              <Play />
+              Try sample
+            </button>
+            <button
+              aria-label="Toggle theme"
+              onClick={() => {
+                localStorage.setItem("theme", dark ? "light" : "dark");
+                theme(!dark);
+              }}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
+            {active && (
+              <button
+                className="outline"
+                aria-label="New brief"
+                title="New brief"
+                onClick={() => reset()}
+              >
+                <Plus />
+                New brief
+              </button>
+            )}
+          </nav>
+        </header>
+        <dialog ref={dialog}>
+          <div className="stack">
+            <h3>Try a sample</h3>
+            <p>
+              Transcript-only demos with precomputed data. Opening a sample
+              replaces this workspace.
+            </p>
+            {demos.map((s, i) => (
+              <button
+                key={s.name}
+                className="outline"
+                onClick={() => reset(samples.length + i)}
+              >
+                {s.name}
+              </button>
+            ))}
+            <small>Single-note samples</small>
+            {samples.map((s, i) => (
+              <button className="outline" key={i} onClick={() => reset(i)}>
+                {s.name}
+              </button>
+            ))}
+            <button onClick={() => dialog.current?.close()}>Cancel</button>
           </div>
-          <button
-            className="accent"
-            onClick={() => dialog.current?.showModal()}
-          >
-            <Play />
-            Try sample
-          </button>
-          <button
-            aria-label="Toggle theme"
-            onClick={() => {
-              localStorage.setItem("theme", dark ? "light" : "dark");
-              theme(!dark);
-            }}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
-          {active && (
-            <button
-              className="outline"
-              aria-label="New brief"
-              title="New brief"
-              onClick={() => reset()}
-            >
-              <Plus />
-              New brief
-            </button>
-          )}
-        </nav>
-      </header>
-      <dialog ref={dialog}>
-        <div className="stack">
-          <h3>Try a sample</h3>
-          <p>
-            Transcript-only demos with precomputed data. Opening a sample
-            replaces this workspace.
-          </p>
-          {demos.map((s, i) => (
-            <button
-              key={s.name}
-              className="outline"
-              onClick={() => reset(samples.length + i)}
-            >
-              {s.name}
-            </button>
-          ))}
-          <small>Single-note samples</small>
-          {samples.map((s, i) => (
-            <button className="outline" key={i} onClick={() => reset(i)}>
-              {s.name}
-            </button>
-          ))}
-          <button onClick={() => dialog.current?.close()}>Cancel</button>
-        </div>
-      </dialog>
-      {problem && <p role="alert">{problem}</p>}
-      {samples[session.index] ? (
-        <Legacy key={session.key} sample={samples[session.index]} />
-      ) : (
-        <Conversation
-          initial={initial}
-          key={session.key}
-          demo={
-            initial
-              ? demos.find((d) => d.name === initial.payload.demo)
-              : demos[session.index - samples.length]
-          }
-          activate={() => flag(true)}
-        />
-      )}
+        </dialog>
+        {problem && <p role="alert">{problem}</p>}
+        {samples[session.index] ? (
+          <Legacy key={session.key} sample={samples[session.index]} />
+        ) : (
+          <Conversation
+            initial={initial}
+            key={session.key}
+            demo={
+              initial
+                ? demos.find((d) => d.name === initial.payload.demo)
+                : demos[session.index - samples.length]
+            }
+            activate={() => flag(true)}
+          />
+        )}
+      </Studio>
     </div>
   );
 }

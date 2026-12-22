@@ -1,3 +1,4 @@
+import { useStudio } from "./Studio";
 import { useState, useRef, useEffect } from "react";
 import { checkTotals, limits } from "../lib/limits";
 import type { Segment, Transcript, Brief } from "../lib/schema";
@@ -23,6 +24,8 @@ type Job = {
 import { authorization } from "../lib/account";
 import type { Saved } from "../lib/projects";
 export function useConversation(demo?: Demo, saved?: Saved) {
+  const studio = useStudio();
+  const [language, hint] = useState("");
   const [notes, set] = useState<Recording[]>(() =>
     saved
       ? saved.notes
@@ -64,6 +67,17 @@ export function useConversation(demo?: Demo, saved?: Saved) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [notes, demo]);
   function store(next: Recording[]) {
+    const changed = live.current.filter(
+      (n) =>
+        !next.some(
+          (m) =>
+            m.id === n.id &&
+            m.segments === n.segments &&
+            m.speaker === n.speaker &&
+            m.message === n.message,
+        ),
+    );
+    if (changed.length) studio.invalidate(changed.map((n) => n.id));
     live.current = next;
     set(next);
   }
@@ -130,6 +144,7 @@ export function useConversation(demo?: Demo, saved?: Saved) {
             "x-voicebrief": "1",
             ...(await authorization()),
             "x-siblings": JSON.stringify(siblings),
+            "x-language": language,
           },
           body: n.file,
           signal,
@@ -264,8 +279,46 @@ export function useConversation(demo?: Demo, saved?: Saved) {
     invalidate(true);
     store(live.current.filter((x) => x.id !== id));
   }
+  function paste(value: string) {
+    if (demo || !value.trim() || notes.length >= limits.notes) return;
+    const lines = value
+      .trim()
+      .split(/\r?\n/)
+      .filter((s) => s.trim());
+    if (
+      lines.length > 160 ||
+      lines.some((l) => l.length > 1200) ||
+      value.length > limits.context
+    )
+      return fail("Use up to 160 lines of 1,200 characters each.");
+    const segments = lines.map((text, i) => ({
+      id: "seg_" + (i + 1),
+      text,
+      startMs: null,
+      endMs: null,
+    }));
+    invalidate(true);
+    store([
+      ...live.current,
+      {
+        id: crypto.randomUUID(),
+        revision: 1,
+        name: "Pasted feedback",
+        message: "",
+        speaker: "",
+        bytes: 0,
+        seconds: 0,
+        receipt: "",
+        original: { segments, language: "Text", durationSeconds: 0 },
+        segments,
+        status: "Completed",
+      },
+    ]);
+    fail("");
+  }
   function move(from: number, to: number) {
     if (from === to || to < 0 || from < 0 || to >= notes.length) return;
+    studio.invalidate(live.current.map((n) => n.id));
     const next = [...live.current];
     next.splice(to, 0, next.splice(from, 1)[0]);
     invalidate(true);
@@ -373,6 +426,9 @@ export function useConversation(demo?: Demo, saved?: Saved) {
     version,
     partial,
     changed,
+    paste,
+    language,
+    hint,
     add,
     remove,
     move,

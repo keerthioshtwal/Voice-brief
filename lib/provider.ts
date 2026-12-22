@@ -124,16 +124,37 @@ function parse<T extends z.ZodType>(shape: T, s: string) {
   }
 }
 export interface Transcriber {
-  transcribe(wav: Buffer, signal?: AbortSignal): Promise<Transcript>;
+  transcribe(
+    wav: Buffer,
+    signal?: AbortSignal,
+    hint?: string,
+  ): Promise<Transcript>;
 }
 export function transcriber(call = gemini): Transcriber {
   return {
-    async transcribe(wav, signal) {
+    async transcribe(wav, signal, hint = "") {
+      const language = [
+        "Hindi",
+        "English",
+        "Hinglish",
+        "Kannada",
+        "Tamil",
+        "Telugu",
+        "Malayalam",
+        "Marathi",
+        "Bengali",
+        "Gujarati",
+      ].includes(hint)
+        ? hint
+        : "";
       const durationSeconds = (wav.length - 44) / 32000;
       const result = parse(
         speech,
         await call(
-          transcription,
+          transcription +
+            (language
+              ? " Expected language: " + language + ". Preserve code switching."
+              : ""),
           "Duration in seconds " + durationSeconds,
           speech,
           wav,

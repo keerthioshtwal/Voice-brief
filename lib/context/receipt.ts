@@ -9,7 +9,8 @@ export function receipt(bytes: number, seconds: number) {
 }
 export function validateMedia(s: Snapshot) {
   for (const n of s.notes) {
-    if (!n.segments.length && !n.receipt && n.seconds === 0) continue;
+    if (!n.receipt && n.seconds === 0 && (!n.segments.length || n.bytes === 0))
+      continue;
     if (!n.bytes || !n.seconds || n.receipt !== receipt(n.bytes, n.seconds))
       throw new Failure(
         "Preview expired or recording metadata changed. Revalidate the audio.",
