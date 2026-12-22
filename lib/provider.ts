@@ -37,29 +37,40 @@ export const gemini: Provider = async (
   try {
     const json = z.toJSONSchema(shape, { target: "draft-7" });
     delete json.$schema;
-    const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || "gemini-3.6-flash",
-      contents: [
-        { text: input },
-        ...(wav
-          ? [
-              {
-                inlineData: {
-                  mimeType: "audio/wav",
-                  data: wav.toString("base64"),
+    const run = (structured: boolean) =>
+      ai.models.generateContent({
+        model: process.env.GEMINI_MODEL || "gemini-3.6-flash",
+        contents: [
+          { text: input },
+          ...(wav
+            ? [
+                {
+                  inlineData: {
+                    mimeType: "audio/wav",
+                    data: wav.toString("base64"),
+                  },
                 },
-              },
-            ]
-          : []),
-      ],
-      config: {
-        systemInstruction: prompt,
-        responseMimeType: "application/json",
-        responseJsonSchema: json,
-        abortSignal: signal,
-        httpOptions: { timeout: 55000, retryOptions: { attempts: 1 } },
-        maxOutputTokens: 16000,
-      },
+              ]
+            : []),
+        ],
+        config: {
+          systemInstruction: structured
+            ? prompt
+            : prompt +
+              "\nReturn only JSON matching this schema: " +
+              JSON.stringify(json),
+          responseMimeType: "application/json",
+          ...(structured ? { responseJsonSchema: json } : {}),
+          abortSignal: signal,
+          httpOptions: { timeout: 55000, retryOptions: { attempts: 1 } },
+          maxOutputTokens: 16000,
+        },
+      });
+    const response = await run(true).catch((error) => {
+      // Some models reject JSON Schema keywords. Still validate the result with Zod.
+      if (error.status === 400 && /schema|properties/i.test(error.message))
+        return run(false);
+      throw error;
     });
     const m = response.usageMetadata;
     if (m?.promptTokenCount != null && m.totalTokenCount != null)
