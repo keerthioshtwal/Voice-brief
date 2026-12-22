@@ -62,7 +62,13 @@ export const gemini: Provider = async (
           responseMimeType: "application/json",
           ...(structured ? { responseJsonSchema: json } : {}),
           abortSignal: signal,
-          httpOptions: { timeout: 55000, retryOptions: { attempts: 1 } },
+          httpOptions: {
+            timeout: 55000,
+            retryOptions: {
+              attempts: wav ? 1 : 2,
+              httpStatusCodes: [502, 503, 504],
+            },
+          },
           maxOutputTokens: 16000,
         },
       });

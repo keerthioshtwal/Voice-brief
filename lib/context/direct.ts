@@ -46,11 +46,13 @@ export function directEdits(snapshot: Snapshot) {
     const text = segment.text
       .trim()
       .replace(
-        /^(?:(?:to|for|in) (?:the |this )?(?:given )?(?:reel|video),?\s+)?(?:i (?:want|need) you to\s+)?/i,
+        /^(?:(?:to|for|in) (?:the |this )?(?:given )?(?:reel|real|video),?\s+)?(?:i (?:want|need) you to\s+)?/i,
         "",
       )
       .replace(/[.!]$/, "");
-    for (const piece of text.split(/(?:[,;.]\s*(?:and\s+)?|\s+and\s+)/i)) {
+    for (const piece of text.split(
+      /(?:[,;.]\s*(?:and\s+)?|\s+and\s+|\s+(?=(?:make|add|remove|insert|reduce|increase|lower|raise|brighten|darken)\s))/i,
+    )) {
       const quote = piece.trim().replace(/^please\s+/i, "");
       const found = patterns.find(([pattern]) => pattern.test(quote));
       if (!found || seen.has(found[1])) return;

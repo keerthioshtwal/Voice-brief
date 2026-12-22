@@ -1,5 +1,49 @@
 import { test, expect } from "@playwright/test";
 import { tone } from "../tests/fixture";
+test("unpunctuated dictation keeps all three edits offline", async ({
+  page: p,
+}) => {
+  await p.route("**/api/generate-brief", (r) => r.abort());
+  await p.goto("/");
+  await p.getByText("Paste feedback", { exact: true }).click();
+  await p
+    .getByLabel("Client feedback")
+    .fill(
+      "To the given real I want you to reduce the size of the logo make the colors brighter and add a transition in the middle.",
+    );
+  await p.getByText("Add text note").click();
+  await p.getByText("Generate brief").click();
+  await expect(p.locator(".instruction")).toHaveCount(3);
+});
+test("device speech starts and stops without the Windows endpoint", async ({
+  page: p,
+}) => {
+  await p.route("**/api/speech", (r) => r.abort());
+  await p.goto("/");
+  if (!(await p.locator(".rail").isVisible()))
+    await p.locator(".mobilebar").click();
+  await p
+    .locator(".rail")
+    .getByRole("button", { name: "Text to voice", exact: true })
+    .click();
+  const toggle = p.getByText("Use browser playback", { exact: true });
+  if (await toggle.isVisible()) await toggle.click();
+  await p
+    .getByLabel("Voice message")
+    .fill(
+      "Please check the title and the colours before sending the final video.",
+    );
+  await p
+    .getByText("Play voice message", { exact: true })
+    .click({ timeout: 10000 });
+  await expect
+    .poll(() => p.evaluate(() => speechSynthesis.speaking))
+    .toBe(true);
+  await p.getByText("Stop playback", { exact: true }).click();
+  await expect
+    .poll(() => p.evaluate(() => speechSynthesis.speaking))
+    .toBe(false);
+});
 test("recorded three-edit brief works without an AI generation request", async ({
   page: p,
 }) => {

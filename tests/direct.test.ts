@@ -19,9 +19,10 @@ function input(text: string) {
     ],
   });
 }
-it("keeps three adjacent edits and exact supporting phrases", () => {
-  const text =
-    "To the given reel, I want you to reduce the size of the logo, make the colors brighter and add a transition in the middle.";
+it.each([
+  "To the given reel, I want you to reduce the size of the logo, make the colors brighter and add a transition in the middle.",
+  "To the given real I want you to reduce the size of the logo make the colors brighter and add a transition in the middle.",
+])("keeps three adjacent edits and exact supporting phrases: %s", (text) => {
   const a = directEdits(input(text))!;
   expect(a.atoms.map((x) => x.subject)).toEqual([
     "logo_size",

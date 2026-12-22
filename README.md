@@ -2,7 +2,7 @@
 
 **From voice notes to work done.**
 
-Open the [agency workspace](https://voicebrief-ai.vercel.app/) or follow [local setup](docs/LOCAL-SETUP.md). Windows speech synthesis, frame OCR and the Opus export helper require localhost. For other requirements see the [workspace guide](docs/FEATURES.md) and [known limitations](docs/KNOWN-FAILURES.md).
+Open the [agency workspace](https://voicebrief-ai.vercel.app/) or follow [local setup](docs/LOCAL-SETUP.md). **Text to voice** previews messages using local voices exposed by your browser. Choose a voice matching your language, adjust the rate and press **Play voice message**. Downloadable Windows speech audio, frame OCR and the Opus export helper require localhost on Windows. For other requirements see the [workspace guide](docs/FEATURES.md) and [known limitations](docs/KNOWN-FAILURES.md).
 
 Open Voice briefs, paste a scheduling message, expand **Find & export transcript** and choose **Plan from note**. Confirm the date, then open Calendar. For a complete offline example use **Try sample**, select Music reversal, generate the example brief and choose **Send to my tasks**. Demo records are separate from the session planner.
 
