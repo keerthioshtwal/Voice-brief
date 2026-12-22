@@ -67,6 +67,12 @@ export const gemini: Provider = async (
     return response.text || "";
   } catch (e) {
     const status = (e as { status?: number }).status;
+    // Never log provider messages, request contents or credentials.
+    console.warn("Gemini request failed", {
+      status: typeof status === "number" ? status : null,
+      kind: e instanceof TypeError ? "transport" : "provider",
+      audio: !!wav,
+    });
     if (
       signal.aborted ||
       status === 504 ||
