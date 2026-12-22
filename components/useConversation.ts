@@ -124,7 +124,7 @@ export function useConversation(demo?: Demo, saved?: Saved) {
         const siblings = live.current
           .filter((t) => t.id !== id)
           .map(({ bytes, seconds, receipt }) => ({ bytes, seconds, receipt }));
-        const r = await fetch("/api/" + type, {
+        const options = {
           method: "POST",
           headers: {
             "x-voicebrief": "1",
@@ -133,10 +133,39 @@ export function useConversation(demo?: Demo, saved?: Saved) {
           },
           body: n.file,
           signal,
-        });
-        if (!r.ok) throw Error((await r.json()).error);
+        };
+        async function send() {
+          const response = await fetch("/api/" + type, options);
+          if (!response.ok) {
+            const detail = await response.json().catch(() => null);
+            throw Error(
+              detail?.error ||
+                "Audio request failed (" + response.status + ").",
+            );
+          }
+          return response;
+        }
         if (type === "preview") {
-          const wav = await r.arrayBuffer();
+          async function preview() {
+            const response = await send();
+            return {
+              wav: await response.arrayBuffer(),
+              receipt: response.headers.get("x-receipt") || "",
+            };
+          }
+          const { wav, receipt } = await preview().catch(async (error) => {
+            if (signal.aborted || !(error instanceof TypeError)) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 800));
+            signal.throwIfAborted();
+            try {
+              return await preview();
+            } catch (retryError) {
+              if (!(retryError instanceof TypeError)) throw retryError;
+              throw Error(
+                "Could not reach the audio server. Your recording is still in this tab. Check your connection and select Retry validation.",
+              );
+            }
+          });
           if (signal.aborted) return;
           const seconds = (wav.byteLength - 44) / 32000;
           const err = checkTotals(
@@ -146,11 +175,11 @@ export function useConversation(demo?: Demo, saved?: Saved) {
           patch(id, {
             wav,
             seconds,
-            receipt: r.headers.get("x-receipt") || "",
+            receipt,
             status: "Pending",
           });
         } else {
-          const original: Transcript = await r.json();
+          const original: Transcript = await (await send()).json();
           if (signal.aborted) return;
           patch(id, {
             original,

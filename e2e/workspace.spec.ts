@@ -57,7 +57,11 @@ test("denied microphone", async ({ page }) => {
   await page.getByText("Record voice note").click();
   await expect(page.locator("main [role=alert]")).toContainText("denied");
 });
-test("synthetic microphone", async ({ page }) => {
+test("microphone preview recovers from a dropped request", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/preview", (route) =>
+    ++attempts === 1 ? route.abort("failed") : route.continue(),
+  );
   await page.goto("/");
   for (const name of ["Record voice note", "Pause", "Resume"])
     await page.getByText(name, { exact: true }).click();
@@ -65,16 +69,15 @@ test("synthetic microphone", async ({ page }) => {
   await page.getByText("Stop").click();
   await page.getByText("Use recording").click();
   await expect(page.getByText("Transcribe audio")).toBeVisible();
+  expect(attempts).toBe(2);
 });
 test("Ogg Opus playback and mocked AI", async ({ page }) => {
   await page.goto("/");
-  await page
-    .getByLabel("Choose audio")
-    .setInputFiles({
-      name: "note.opus",
-      mimeType: "audio/ogg",
-      buffer: tone(),
-    });
+  await page.getByLabel("Choose audio").setInputFiles({
+    name: "note.opus",
+    mimeType: "audio/ogg",
+    buffer: tone(),
+  });
   await page.getByLabel("Play", { exact: true }).click({ timeout: 5000 });
   await page.getByLabel("Seek").click();
   expect(
