@@ -7,6 +7,10 @@ Leave provider and database variables unset for the public sample editor. Keep V
 
 After deployment, open `/workspace` in a private window. Check that the editor opens directly, generate the Music reversal sample, and preview a short synthetic audio file. If a release fails, restore the last working production deployment in Vercel and revert the faulty commit before the next release.
 
+## Guest Gemini access
+
+For a deployment without Supabase, set server variables `GUEST_AI=yes`, `GEMINI_API_KEY` and a stable random `RECEIPT_SECRET`, then redeploy. Guest requests use the project's Gemini quota. Limit usage at the provider before publishing. The server allows 12 guest AI requests per forwarded address per minute per instance. One analysis can make several model calls. This limit cannot enforce a shared spending cap. Setting a Supabase URL keeps authentication mandatory.
+
 ## Optional accounts and live analysis
 
 Use an isolated Supabase project for each environment. Never point CI at customer data. Configure secrets in the hosting dashboard and redeploy after changes. Steps 1–3 and 5–6 apply to hosted private features. Step 4 covers the alternative Docker deployment.

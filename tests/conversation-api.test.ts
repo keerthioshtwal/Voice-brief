@@ -42,6 +42,9 @@ it("too many siblings for transcription", async () =>
     ).status,
   ).toBe(400));
 it("server previews and official SDK mocked transport preserve source identities", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("GUEST_AI", "yes");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
   const notes: Note[] = [];
   const texts = ["Music kam karo.", "Actually music original rakho."];
   for (const [i, text] of texts.entries()) {

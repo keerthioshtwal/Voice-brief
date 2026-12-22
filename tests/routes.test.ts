@@ -12,6 +12,21 @@ function send(action: string, data: Buffer, header = true) {
   );
 }
 afterEach(() => vi.unstubAllEnvs());
+it("production AI is private by default and guest mode never overrides Supabase", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("GEMINI_API_KEY", "stub");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+  vi.stubEnv("GUEST_AI", "");
+  const attempt = async () =>
+    (await send("conversation", Buffer.from("{}"))).status;
+  expect(await attempt()).toBe(401);
+  vi.stubEnv("GUEST_AI", "yes");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.invalid");
+  expect(await attempt()).toBe(401);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+  for (let i = 0; i < 12; i++) expect(await attempt()).toBe(400);
+  expect(await attempt()).toBe(429);
+});
 it("valid preview does not require credentials", async () => {
   vi.stubEnv("GEMINI_API_KEY", "");
   const result = await send("preview", tone());

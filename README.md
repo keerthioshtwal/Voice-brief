@@ -6,7 +6,7 @@ VoiceBrief turns English, Hindi and Hinglish voice feedback into a revision chec
 
 **Try it without signing in.** Choose **Try sample → Music reversal · Hinglish → Generate brief**. Follow the music request through four messages, then open **Save or export** to preview the handoff.
 
-The public demo includes five conversations and three single-note examples with precomputed transcripts. You can also preview your own audio. Live Gemini analysis and private cloud saves require a separately configured account backend.
+The public demo includes five conversations and three single-note examples with precomputed transcripts. You can also preview your own audio. Live transcription and analysis require a server-side Gemini key. Private cloud saves require Supabase.
 
 ![Hinglish conversation with a withdrawn music instruction](screenshots/context-1440.png)
 

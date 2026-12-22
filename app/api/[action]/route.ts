@@ -11,6 +11,7 @@ import { receipt, validateMedia } from "../../../lib/context/receipt";
 export const runtime = "nodejs";
 export const maxDuration = 150;
 const processing = new Set<string>();
+const guestRequests = new Map<string, number>();
 let until = 0,
   count = 0,
   active = 0;
@@ -21,6 +22,7 @@ export async function POST(
   if (Date.now() > until) {
     until = Date.now() + 60000;
     count = 0;
+    guestRequests.clear();
   }
   if (++count > Number(process.env.GLOBAL_RPM || 45) || active >= 4)
     return Response.json(
@@ -43,13 +45,24 @@ export async function POST(
       )
     ) {
       op = action;
+      const live =
+        process.env.NODE_ENV === "production" &&
+        process.env.GEMINI_API_KEY &&
+        action !== "preview";
+      let uid = "";
       if (
         process.env.NEXT_PUBLIC_SUPABASE_URL ||
-        (process.env.NODE_ENV === "production" &&
-          process.env.GEMINI_API_KEY &&
-          action !== "preview")
+        (live && process.env.GUEST_AI !== "yes")
       ) {
-        const { uid } = await verifyUser(req, action);
+        uid = (await verifyUser(req, action)).uid;
+      } else if (live) {
+        uid = "guest:" + (req.headers.get("x-forwarded-for") || "shared");
+        const used = guestRequests.get(uid) || 0;
+        if (used >= 12)
+          throw new Failure("Guest AI limit reached. Retry in a minute.", 429);
+        guestRequests.set(uid, used + 1);
+      }
+      if (uid) {
         if (action === "conversation" || action === "generate-brief") {
           if (processing.has(uid))
             throw new Failure("Analysis already running.", 409);
