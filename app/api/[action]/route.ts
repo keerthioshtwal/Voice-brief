@@ -1,7 +1,7 @@
 import { body } from "../../../lib/body";
 import { verifyUser, audit } from "../../../lib/server";
 import { decode, Failure } from "../../../lib/audio";
-import { generate, transcriber } from "../../../lib/provider";
+import { geminiKey, generate, transcriber } from "../../../lib/provider";
 import { request } from "../../../lib/schema";
 import { limits, checkTotals } from "../../../lib/limits";
 import { z } from "zod";
@@ -47,7 +47,7 @@ export async function POST(
       op = action;
       const live =
         process.env.NODE_ENV === "production" &&
-        process.env.GEMINI_API_KEY &&
+        geminiKey() &&
         action !== "preview";
       let uid = "";
       if (

@@ -12,6 +12,9 @@ export type Provider = (
   cancellation?: AbortSignal,
   usage?: (input: number, output: number) => void,
 ) => Promise<string>;
+export function geminiKey() {
+  return process.env.GEMINI_API_KEY?.trim() || process.env.geminiapikey?.trim();
+}
 export const gemini: Provider = async (
   prompt,
   input,
@@ -20,7 +23,7 @@ export const gemini: Provider = async (
   cancellation,
   usage,
 ) => {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = geminiKey();
   if (!apiKey)
     throw new Failure(
       "Live AI needs GEMINI_API_KEY on the server. Try a sample or configure the key.",

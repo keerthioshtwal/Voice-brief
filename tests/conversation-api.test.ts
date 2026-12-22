@@ -65,7 +65,8 @@ it("server previews and official SDK mocked transport preserve source identities
       segments: [{ id: "seg_1", text, edited: false }],
     });
   }
-  vi.stubEnv("GEMINI_API_KEY", "stub");
+  vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("geminiapikey", "stub");
   const answers: unknown[] = texts.map((quote, i) => ({
     statements: [
       {
