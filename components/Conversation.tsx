@@ -1,3 +1,4 @@
+import { ManualBrief } from "./ManualBrief";
 import { TranscriptTools } from "./TranscriptTools";
 import type { Project } from "../lib/projects";
 import { useState, useRef } from "react";
@@ -267,6 +268,13 @@ export function Conversation({
             <p role="alert" className="error">
               {c.error}
             </p>
+          )}
+          {!demo && ready > 0 && !c.busy && (!analysis || c.stale) && (
+            <ManualBrief
+              key={notes.map((n) => n.id + "-" + n.revision).join(",")}
+              notes={notes}
+              create={c.manual}
+            />
           )}
           {demo && c.changed && (
             <small>

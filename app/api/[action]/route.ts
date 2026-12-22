@@ -1,3 +1,4 @@
+import { directEdits } from "../../../lib/context/direct";
 import { opus } from "../../../lib/opus";
 import { cite, retrieval } from "../../../lib/citations";
 import { modeRequest, transform } from "../../../lib/transcriptModes";
@@ -116,7 +117,9 @@ export async function POST(
         );
       }
       validateMedia(parsed);
-      return Response.json(await analyze(parsed, undefined, req.signal));
+      return Response.json(
+        directEdits(parsed) ?? (await analyze(parsed, undefined, req.signal)),
+      );
     }
     if (action === "generate-brief") {
       const raw = await body(req, 160000);

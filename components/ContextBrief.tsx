@@ -105,7 +105,7 @@ export function ContextBrief({
     .map((t) => ({
       ...t,
       text: edits[t.id] ?? t.text,
-      manual: t.manual || edits[t.id] !== undefined,
+      manual: a.model === "manual" || t.manual || edits[t.id] !== undefined,
     }));
   const tasks = visible.filter((t) => !t.keep),
     keep = visible.filter((t) => t.keep);
@@ -264,6 +264,9 @@ export function ContextBrief({
       <hr />
       <div className="row between">
         <h3>Editor checklist</h3>
+        {a.model === "local-rules" && (
+          <small>Matched directly from transcript · No AI call</small>
+        )}
         {!writing && (
           <Clip
             label="Copy checklist"

@@ -1,3 +1,4 @@
+import { directEdits, selectedEdits } from "../lib/context/direct";
 import { useStudio } from "./Studio";
 import { useState, useRef, useEffect } from "react";
 import { checkTotals, limits } from "../lib/limits";
@@ -328,7 +329,7 @@ export function useConversation(demo?: Demo, saved?: Saved) {
   const changed = notes.some((n) =>
     n.segments.some((s, i) => s.text !== n.original?.segments[i].text),
   );
-  async function generate() {
+  async function generate(selected?: string[]) {
     if (
       busy ||
       (generation.current && !generation.current.signal.aborted) ||
@@ -383,7 +384,10 @@ export function useConversation(demo?: Demo, saved?: Saved) {
     fail("");
     try {
       let result;
+      const direct = !demo && !selected ? directEdits(snapshot) : undefined;
       if (demo) result = demoAnalysis(demo, snapshot);
+      else if (selected) result = selectedEdits(snapshot, selected);
+      else if (direct) result = direct;
       else {
         const res = await fetch(
           "/api/" + (notes.length === 1 ? "generate-brief" : "conversation"),
@@ -398,7 +402,15 @@ export function useConversation(demo?: Demo, saved?: Saved) {
             signal: c.signal,
           },
         );
-        result = await res.json();
+        if (res.status === 504 || res.status === 503 || res.status === 502)
+          throw Error(
+            "AI could not finish the brief. Your transcript is here. Retry or select the instructions below.",
+          );
+        result = await res.json().catch(() => {
+          throw Error(
+            "Brief service unavailable. Retry or build a checklist without AI.",
+          );
+        });
         if (!res.ok) throw Error(result.error);
       }
       if (!c.signal.aborted) {
@@ -435,7 +447,8 @@ export function useConversation(demo?: Demo, saved?: Saved) {
     change,
     cancel,
     enqueue,
-    generate,
+    generate: () => generate(),
+    manual: (ids: string[]) => generate(ids),
     stop,
     order: (value: boolean) => {
       invalidate();
