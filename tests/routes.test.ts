@@ -12,6 +12,24 @@ function send(action: string, data: Buffer, header = true) {
   );
 }
 afterEach(() => vi.unstubAllEnvs());
+it("rejects invalid voice, language, blank and oversized replies before synthesis", async () => {
+  const input = { voice: "Kore", language: "English", text: "Thank you" };
+  for (const bad of [
+    { voice: "unknown" },
+    { language: "none" },
+    { text: " " },
+    { text: "a".repeat(1201) },
+  ]) {
+    expect(
+      (
+        await send(
+          "voice-reply",
+          Buffer.from(JSON.stringify({ ...input, ...bad })),
+        )
+      ).status,
+    ).toBe(400);
+  }
+});
 it("production AI is private by default and guest mode never overrides Supabase", async () => {
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("GEMINI_API_KEY", "stub");

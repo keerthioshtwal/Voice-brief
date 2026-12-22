@@ -1,5 +1,7 @@
 # Data controls
 
+**Generate MP3** sends the edited message, language and selected voice through the server to Gemini. Use this only with permission to process that text. The server converts audio in memory and returns it with caching disabled. Downloaded files remain on your device. Sharing opens the device share menu. Check the recipient before sending.
+
 Local mode keeps a temporary planner until the tab closes. Explicit transfers copy source text into it. Use Forget sources to remove a linked snapshot and review dependent tasks. Task titles, scheduled commitments and independent files remain. Delete unwanted rows and replace or remove backups separately. Clearing the planner does not remove the active editor, existing Supabase rows or downloaded files. Windows voice and OCR helpers receive plaintext and PNG data on localhost. Opus export sends the generated WAV to local FFmpeg. Native speech playback, canvas comparisons and local backup generation require no external AI.
 
 When confirmed, alternate transcript views send text and citation lookup sends the question and visible candidate excerpts to Gemini. Check candidate excerpts for private information first. Encrypted planner files use a passphrase with Web Crypto PBKDF2 and AES-GCM. Anyone with a decrypted copy or an open session can read it. ICS, TXT, WAV, PNG, Markdown and PDF exports are ordinary unencrypted files.

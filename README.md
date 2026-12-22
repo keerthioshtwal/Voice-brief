@@ -88,3 +88,11 @@ Full snapshots simplify comparisons and rollback at a storage cost. For longer r
 ## Development and review
 
 The implementation extends the existing session editor and deterministic reasoning layer. [Contributing](CONTRIBUTING.md) · [Phase 2 design](CONTEXT.md) · [Two-minute demo](docs/DEMO-SCRIPT.md) · [Interview guide](docs/INTERVIEW-GUIDE.md)
+
+## Sending a voice reply
+
+Choose **Voice reply** under a finished brief. Edit the message in English or Hindi, choose the matching language and select Kore or Puck. **Generate MP3** sends the edited text to Gemini and uses API quota. It reads the message as written. Write the translation yourself if you need another language.
+
+Listen through the MP3 to unlock download and sharing. On supported devices choose **Share via WhatsApp or another app**, select the client and confirm. Otherwise download the file and attach it as a document in WhatsApp. This sends an audio attachment. VoiceBrief never contacts the client automatically. Changing the text, voice or language discards the current audio.
+
+The server uses the existing Gemini key and guest access settings. Set `GEMINI_TTS_MODEL` to override `gemini-3.1-flash-tts-preview` with a compatible 24 kHz PCM speech model. Device playback remains available without calling Gemini.

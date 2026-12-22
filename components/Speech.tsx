@@ -1,3 +1,4 @@
+import { VoiceFile } from "./VoiceFile";
 import { useEffect, useState, useRef } from "react";
 import { download } from "../lib/studio";
 type Voice = { name: string; language: string };
@@ -216,6 +217,7 @@ export function Speech({ seed }: { seed: string }) {
         </button>
       )}
       {error && <p role="alert">{error}</p>}
+      {!desktop && <VoiceFile text={text} disabled={busy} />}
       {url && (
         <>
           <svg viewBox="0 0 480 72" aria-label="Speech waveform">

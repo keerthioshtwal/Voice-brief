@@ -15,6 +15,14 @@ export async function opus(req: Request) {
     input.toString("ascii", 8, 12) !== "WAVE"
   )
     return new Response(null, { status: 400 });
+  return encodeAudio(input, req.signal, "ogg");
+}
+export async function encodeAudio(
+  input: Buffer,
+  signal: AbortSignal,
+  format: "ogg" | "mp3",
+) {
+  const mp3 = format === "mp3";
   const bytes = await new Promise<Buffer>((resolve, reject) => {
     const child = spawn(
       /* turbopackIgnore: true */ process.env.FFMPEG_PATH || binary || "ffmpeg",
@@ -31,8 +39,7 @@ export async function opus(req: Request) {
         "pipe",
         "-codec_whitelist",
         "pcm_s16le",
-        "-f",
-        "wav",
+        ...(mp3 ? ["-f", "s16le", "-ar", "24000", "-ac", "1"] : ["-f", "wav"]),
         "-i",
         "pipe:0",
         "-map",
@@ -42,19 +49,19 @@ export async function opus(req: Request) {
         "-ac",
         "1",
         "-ar",
-        "48000",
+        mp3 ? "24000" : "48000",
         "-c:a",
-        "libopus",
+        mp3 ? "libmp3lame" : "libopus",
         "-b:a",
-        "32k",
+        mp3 ? "64k" : "32k",
         "-f",
-        "ogg",
+        format,
         "pipe:1",
       ],
       {
         timeout: 15000,
         windowsHide: true,
-        signal: req.signal,
+        signal,
         env: { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH },
       },
     );
@@ -76,6 +83,9 @@ export async function opus(req: Request) {
     child.stdin.end(input);
   });
   return new Response(new Uint8Array(bytes), {
-    headers: { "Content-Type": "audio/ogg", "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": mp3 ? "audio/mpeg" : "audio/ogg",
+      "Cache-Control": "no-store",
+    },
   });
 }

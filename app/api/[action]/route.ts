@@ -1,3 +1,4 @@
+import { voiceReply } from "../../../lib/voiceReply";
 import { directEdits } from "../../../lib/context/direct";
 import { opus } from "../../../lib/opus";
 import { cite, retrieval } from "../../../lib/citations";
@@ -63,6 +64,7 @@ export async function POST(
         "generate-brief",
         "conversation",
         "transcript-view",
+        "voice-reply",
         "citations",
       ].includes(action)
     ) {
@@ -93,6 +95,8 @@ export async function POST(
         }
       }
     }
+    if (action === "voice-reply")
+      return await voiceReply(await jsonBody(req, 10000), req.signal);
     if (action === "citations") {
       const input = retrieval.safeParse(await jsonBody(req, 160000));
       if (!input.success) throw new Failure("Invalid query or excerpts.");

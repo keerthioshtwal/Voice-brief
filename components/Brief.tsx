@@ -1,3 +1,4 @@
+import { useStudio } from "./Studio";
 import { useState } from "react";
 import { Pencil, Trash2, RefreshCw } from "lucide-react";
 import type { Brief, Segment, Result } from "../lib/schema";
@@ -17,6 +18,7 @@ export function Handoff({
   regenerate: (tasks: string[]) => Promise<string | undefined>;
   busy: boolean;
 }) {
+  const studio = useStudio();
   const [tasks, set] = useState(
     b.tasks.map((t) => ({ ...t, done: false, edit: false, manual: false })),
   );
@@ -216,6 +218,9 @@ export function Handoff({
           Regenerate reply
         </button>
         {reply && <Clip text={reply} label="Copy reply" />}
+        {reply && studio && (
+          <button onClick={() => studio.voice(reply)}>Voice reply</button>
+        )}
       </div>
       <div className="outline actions">
         <Clip label="Copy full brief" text={full} />
