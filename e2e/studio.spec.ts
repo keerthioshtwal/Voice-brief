@@ -102,7 +102,8 @@ test("offline Windows voice generates playable audio", async ({ page: p }) => {
   await p.goto("/");
   await visit(p, "Text to voice");
   await p.getByLabel("Voice message").fill("The price is 599.");
-  await button(p, "Find installed voices").click();
+  await button(p, "Use Windows audio export").click();
+  await expect(button(p, "Generate audio")).toBeEnabled({ timeout: 10000 });
   await button(p, "Generate audio").click({ timeout: 10000 });
   const audio = p.locator(".hub audio");
   await expect(audio).toBeVisible({ timeout: 10000 });

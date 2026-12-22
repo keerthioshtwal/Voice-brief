@@ -26,8 +26,9 @@ test("device speech starts and stops without the Windows endpoint", async ({
     .locator(".rail")
     .getByRole("button", { name: "Text to voice", exact: true })
     .click();
-  const toggle = p.getByText("Use browser playback", { exact: true });
-  if (await toggle.isVisible()) await toggle.click();
+  await expect(
+    p.getByText("Play voice message", { exact: true }),
+  ).toBeVisible();
   await p
     .getByLabel("Voice message")
     .fill(
@@ -43,6 +44,19 @@ test("device speech starts and stops without the Windows endpoint", async ({
   await expect
     .poll(() => p.evaluate(() => speechSynthesis.speaking))
     .toBe(false);
+  if (
+    process.platform === "win32" &&
+    ["localhost", "127.0.0.1"].includes(new URL(p.url()).hostname)
+  ) {
+    await p.getByText("Use Windows audio export", { exact: true }).click();
+    await expect(p.getByText(/Windows export unavailable/)).toBeVisible();
+    await expect(p.getByLabel("Voice message")).toHaveValue(
+      /^Please check the title/,
+    );
+    await expect(
+      p.getByText("Play voice message", { exact: true }),
+    ).toBeEnabled();
+  }
 });
 test("recorded three-edit brief works without an AI generation request", async ({
   page: p,

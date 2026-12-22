@@ -15,7 +15,6 @@ export function Speech({ seed }: { seed: string }) {
       const win =
         ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
         /Windows/.test(navigator.userAgent);
-      setDesktop(win);
       setLocal(win);
       refresh();
     }, 0);
@@ -120,8 +119,10 @@ export function Speech({ seed }: { seed: string }) {
         }
       }
     } catch {
+      setDesktop(false);
+      select("");
       fail(
-        "Offline speech requires localhost on Windows with an installed desktop voice. Retry after other jobs finish.",
+        "Windows export unavailable. Your text is saved in this tab. Try browser playback or retry export.",
       );
     } finally {
       wait(false);
@@ -141,6 +142,7 @@ export function Speech({ seed }: { seed: string }) {
             setDesktop(!desktop);
             fail("");
             link("");
+            if (!desktop && !voice) void run();
           }}
         >
           {desktop ? "Use browser playback" : "Use Windows audio export"}
@@ -210,11 +212,7 @@ export function Speech({ seed }: { seed: string }) {
           disabled={busy || (!!voice && (!text.trim() || text.length > 1200))}
           onClick={run}
         >
-          {busy
-            ? "Preparing…"
-            : voice
-              ? "Generate audio"
-              : "Find installed voices"}
+          {busy ? "Preparing…" : "Generate audio"}
         </button>
       )}
       {error && <p role="alert">{error}</p>}
