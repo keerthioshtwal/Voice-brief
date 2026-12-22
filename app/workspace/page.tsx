@@ -35,6 +35,7 @@ function compare(v: Version) {
   ].join("\n");
 }
 export default function Workspace() {
+  const [ready, setReady] = useState(false);
   const [user, setUser] = useState(""),
     [page, go] = useState("Sign in"),
     [busy, wait] = useState(false),
@@ -71,6 +72,7 @@ export default function Workspace() {
     try {
       await fn();
     } catch (e) {
+      setReady(true);
       say(
         e instanceof Error
           ? e.message
@@ -97,10 +99,19 @@ export default function Workspace() {
       if (mode === "reset") go("Set password");
       else if (mode === "signup") go("Sign up");
       else if (mode === "recover") go("Recover password");
-      else if (account)
+      else {
         void run(async () => {
-          if ((await account!.auth.getSession()).data.session) await enter();
+          if (account && (await account.auth.getSession()).data.session) {
+            await enter();
+          } else if (mode !== "account") {
+            location.replace("/");
+            return;
+          }
+          setReady(true);
         });
+        return;
+      }
+      setReady(true);
     });
     // Only restore a session on the first visit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -250,6 +261,7 @@ export default function Workspace() {
     .sort(
       (a, b) => (reverse ? 1 : -1) * a.updated_at.localeCompare(b.updated_at),
     );
+  if (!ready) return null;
   return (
     <div className={"shell" + (dark ? " dark" : "")}>
       <header>

@@ -48,7 +48,7 @@ test("dashboard and editor with isolated HTTP doubles", async ({ page }) => {
     return send([]);
   });
   await page.route("**/api/vault?*", (r) => r.fulfill({ json: { uid } }));
-  await page.goto("/workspace");
+  await page.goto("/workspace?mode=account");
   await page.getByLabel("Email").fill("fixture@example.invalid");
   await page.getByLabel("Password").fill("fixture-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

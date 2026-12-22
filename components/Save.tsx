@@ -206,7 +206,7 @@ export function Save({
               ))}
           </select>
         ) : (
-          <a href="/workspace" target="_blank">
+          <a href="/workspace?mode=account" target="_blank">
             Sign in and create a campaign before starting a saved brief
           </a>
         )}

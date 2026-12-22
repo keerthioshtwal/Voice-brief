@@ -1,8 +1,13 @@
 import { test, expect } from "@playwright/test";
+test("guests open the editor directly", async ({ page }) => {
+  await page.goto("/workspace");
+  await expect(page.getByRole("button", { name: "Try sample" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveCount(0);
+});
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
   test("account, demo handoff and print " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/workspace");
+    await page.goto("/workspace?mode=account");
     for (const mode of ["Sign up", "Recover password", "Sign in"]) {
       await page.getByRole("button", { name: mode, exact: true }).click();
       await expect(page.getByRole("heading", { name: mode })).toBeVisible();
