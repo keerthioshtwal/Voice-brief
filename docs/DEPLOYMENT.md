@@ -1,5 +1,15 @@
 # Deployment runbook
-Deployment is pending. Use an isolated Supabase project for each environment. Never point CI at customer data.
+## Vercel demo
+
+[VoiceBrief](https://voicebrief-ai.vercel.app/) runs from the root of [Voice-brief](https://github.com/keerthioshtwal/Voice-brief). The Vercel project is `voicebrief-ai` and the production branch is `main`. Check the deployment status and commit in Vercel after pushing. To deploy a fork, import the repository with the Next.js preset. The committed configuration runs `npm ci` and `npm run build`.
+
+Leave provider and database variables unset for the public sample editor. Keep Vercel system variables enabled. At build time `VERCEL=1` selects a 4 MB upload cap and two minutes per note on both client and server. The decoded WAV is at most 3,840,044 bytes, within the [Vercel Functions payload limit](https://vercel.com/docs/functions/limitations). Next.js includes the Linux FFmpeg executable in the API bundle. Leave `FFMPEG_PATH` unset on Vercel.
+
+After deployment, open `/workspace` in a private window. Check that the editor opens directly, generate the Music reversal sample, and preview a short synthetic audio file. If a release fails, restore the last working production deployment in Vercel and revert the faulty commit before the next release.
+
+## Optional accounts and live analysis
+
+Use an isolated Supabase project for each environment. Never point CI at customer data. Configure secrets in the hosting dashboard and redeploy after changes. Steps 1–3 and 5–6 apply to hosted private features. Step 4 covers the alternative Docker deployment.
 
 1. Use Node 22 or 24, npm ci and an FFmpeg build supporting fd. Local development uses npm run dev and .env.local copied from .env.example. Without credentials use the demo. Test uses only offline fixtures. Preview requires separate disposable data, auth URLs, service secrets and billing limits. Production requires explicit approval.
 2. Apply supabase/migrations/001_personal.sql once to a fresh project. Confirm the voicebrief bucket is private. Review [storage policies](https://supabase.com/docs/guides/storage/security/access-control) for broad preexisting grants and [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) for every table. Enable email/password and confirmation, configure SMTP, site URL and allowed redirects ending in /workspace and /workspace?mode=reset. Verify [recovery](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail) on the target origin.
@@ -7,5 +17,3 @@ Deployment is pending. Use an isolated Supabase project for each environment. Ne
 4. Build the included Dockerfile with --build-arg NEXT_PUBLIC_SUPABASE_URL and --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY from the environment. Run the image with runtime variables on port 3000 behind HTTPS. Supply a writable private temporary directory and limit CPU, memory and subprocess access. Keep FFmpeg patched. Permit 10 MB request bodies, 9.6 MB WAV responses and more than 150 seconds for analysis. Test memory under concurrency. A container startup health probe can GET /. Run npm run cleanup in a scheduled trusted job with development dependencies installed. Alert on failures.
 5. GLOBAL_RPM defaults to 45 per Node process for processing. Four concurrent processing requests and four vault requests are allowed per process. USER_RPM defaults to 15 per operation per authenticated user across instances via PostgreSQL. Limit signups and IP traffic at the edge. Set independent provider billing limits. A conversation may generate many requests. Local duplicate suppression does not cover every instance. Receipts require the same secret across instances.
 6. Verify two-user denial, expired sessions, private playback, archive, restore, concurrent saves, failed uploads, deletion and queue draining on staging. Test email delivery, physical capture, long media and backup restore. Review logs for sensitive fields. Promote only after these checks. Roll back by routing traffic to the previous image and keeping compatible schema. Export and test encrypted backups before database changes.
-
-[Vercel limits](https://vercel.com/docs/functions/limitations) list a 4.5 MB default request limit and 4.5 MB non-streamed response limit. Larger request support in beta does not solve the preview response. Keep this app on a Node container. A future Vercel frontend would need a separately authenticated media service. No split deployment is configured.

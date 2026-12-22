@@ -1,10 +1,12 @@
 // Shared build configuration. Rebuild both client and server after changing.
+// Two minutes of mono 16 kHz PCM fits in a Vercel Function response.
+const hosted = process.env.NEXT_PUBLIC_VERCEL_LIMITS === "1";
 export const limits = {
   notes: 10,
-  seconds: 300,
+  seconds: hosted ? 120 : 300,
   totalSeconds: 1200,
-  bytes: 10_000_000,
-  totalBytes: 100_000_000,
+  bytes: hosted ? 4_000_000 : 10_000_000,
+  totalBytes: hosted ? 40_000_000 : 100_000_000,
   workers: 2,
   chunk: 8000,
   context: 60000,

@@ -1,0 +1,10 @@
+.env*
+private-eval/
+evaluation-results/
+test-results/
+playwright-report/
+screenshots/
+*.log
+*.tsbuildinfo
+.next/
+node_modules/

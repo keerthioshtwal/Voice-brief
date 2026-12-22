@@ -1,8 +1,12 @@
 # VoiceBrief AI
 
-Agency editors receive corrections across voice messages. A request to lower the music can be withdrawn three notes later. VoiceBrief turns ordered English, Hindi and Hinglish feedback into a revision checklist with sources, unanswered questions and a draft reply.
+[Open VoiceBrief](https://voicebrief-ai.vercel.app/) · [Local setup](#local-setup) · [Deploy on Vercel](docs/DEPLOYMENT.md) · [Privacy](docs/PRIVACY.md)
 
-**Deployment pending.** Run locally and choose **Try sample → Music reversal → Generate brief**. The five conversation demos and three legacy examples require no account or AI key. The samples contain precomputed text without audio.
+VoiceBrief turns English, Hindi and Hinglish voice feedback into a revision checklist, source quotes, open questions and a draft client reply. When a client changes their mind, editors can trace the final instruction back to the conversation.
+
+**Try it without signing in.** Choose **Try sample → Music reversal · Hinglish → Generate brief**. Follow the music request through four messages, then open **Save or export** to preview the handoff.
+
+The public demo includes five conversations and three single-note examples with precomputed transcripts. You can also preview your own audio. Live Gemini analysis and private cloud saves require a separately configured account backend.
 
 ![Hinglish conversation with a withdrawn music instruction](screenshots/context-1440.png)
 
@@ -10,11 +14,11 @@ Agency editors receive corrections across voice messages. A request to lower the
 
 ## Workflow
 
-1. Drop MP3, WAV, M4A, Ogg/Opus or WebM files, or use the microphone on HTTPS or localhost. Preview reaches Node. Each file allows 10 MB and five minutes, up to ten notes and twenty minutes total.
+1. Drop MP3, WAV, M4A, Ogg/Opus or WebM files, or record using the microphone on HTTPS or localhost. Preview sends audio to the server for decoding. Vercel accepts up to 4 MB and two minutes per note. Local builds allow 10 MB and five minutes. Each brief supports ten notes and twenty minutes total.
 2. Identify speakers and confirm chronology. With consent, transcribe via Google Gemini. Correct names, prices and negations before analysis.
 3. Generate a brief. Check source quotes, replay available evidence, resolve conflicts and edit tasks. Check creative approval and publishing permission independently. Nothing sends automatically.
 4. Copy the checklist or reply. Open **Save or export** on a conversation brief for text, Markdown or a browser PDF preview. Evidence is optional. The original single-note demo cards use the legacy handoff.
-5. For durable work, sign in through **Workspace**, create a client and campaign, and save a revision. Opt in separately to keep private speech audio. Search or archive saved briefs and compare revisions from History. Restore appends a new revision.
+5. On a deployment with Supabase configured, open **Account**, sign in and create a client and campaign. Save a revision and opt in separately to retain private audio. Compare revisions in History or restore a previous version as a new revision.
 
 ## Architecture
 
@@ -40,9 +44,11 @@ Real model quality, speech accuracy and provider costs remain unmeasured. Held-o
 
 ## Local setup
 
-From the directory containing package.json, install Node 22 or 24 and npm. The FFmpeg dependency downloads a platform binary. If needed set FFMPEG_PATH to a trusted compatible executable.
+Install Node.js 22 or 24 and npm. The FFmpeg dependency downloads a platform binary during installation. To use a compatible local executable, set `FFMPEG_PATH`.
 
 ```sh
+git clone https://github.com/keerthioshtwal/Voice-brief.git
+cd Voice-brief
 npm ci
 npm run dev
 ```
@@ -67,7 +73,7 @@ Local Playwright expects Google Chrome. CI uses bundled Chromium. Keep live test
 
 Unsaved sessions use temporary memory. Explicit saves retain original and corrected transcripts, decisions and metadata. A saved WAV trades fidelity for consistent playback. Deleting data queues object cleanup. Third-party retention and backups have separate controls. See [privacy](docs/PRIVACY.md).
 
-Full snapshots simplify comparisons and rollback at a storage cost. Dashboard reads should be paginated as accounts grow. A Node container keeps large audio away from constrained serverless bodies. With another week, prioritize live two-account isolation and deletion drills, independently labeled speech and durable idempotent processing.
+Full snapshots simplify comparisons and rollback at a storage cost. For longer recordings, use the Docker build described in the [deployment guide](docs/DEPLOYMENT.md). Before storing client data, verify account isolation and deletion in a separate staging environment.
 
 ## Development and review
 
