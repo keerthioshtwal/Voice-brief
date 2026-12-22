@@ -5,24 +5,23 @@ test("guests open the editor directly", async ({ page }) => {
   await expect(page.getByLabel("Email")).toHaveCount(0);
 });
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
-  test("account, demo handoff and print " + width, async ({ page }) => {
+  test("guest demo handoff and print " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/workspace?mode=account");
-    for (const mode of ["Sign up", "Recover password", "Sign in"]) {
-      await page.getByRole("button", { name: mode, exact: true }).click();
-      await expect(page.getByRole("heading", { name: mode })).toBeVisible();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-    }
+    await expect(page).toHaveURL("/");
+    await expect(page.getByText(/^(Account|Sign in|Sign up)$/i)).toHaveCount(0);
     await page.getByLabel("Toggle theme").click();
-    await page.screenshot({ path: "test-results/auth-" + width + ".png" });
-    await page.getByText("Explore a demo brief").click();
+    await page.getByText("Try sample").click();
+    await page
+      .getByText(/Music reversal/i)
+      .first()
+      .click();
     await page.getByLabel("Brief name").fill("लोगो और संगीत · Review");
     await page.getByRole("button", { name: "Generate brief" }).click();
     await page.getByText("Save or export").click();
+    await expect(page.locator(".delivery")).not.toContainText(
+      /sign in|save revision/i,
+    );
     await page.getByText("PDF preview").click();
     await expect(page.locator(".proof")).toContainText("UNREVIEWED");
     expect(

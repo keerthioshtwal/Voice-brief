@@ -94,6 +94,10 @@ export default function Workspace() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     queueMicrotask(() => {
+      if (!account) {
+        location.replace("/");
+        return;
+      }
       theme(localStorage.theme === "dark");
       const mode = params.get("mode");
       if (mode === "reset") go("Set password");

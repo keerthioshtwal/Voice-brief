@@ -189,7 +189,7 @@ export function Save({
     <details className="delivery">
       <summary>Save or export</summary>
       <div className="stack pad">
-        {rows.length ? (
+        {rows.length > 0 && (
           <select
             aria-label="Campaign"
             disabled={!!current}
@@ -205,10 +205,6 @@ export function Save({
                 </option>
               ))}
           </select>
-        ) : (
-          <a href="/workspace?mode=account" target="_blank">
-            Sign in and create a campaign before starting a saved brief
-          </a>
         )}
         <label>
           <input
@@ -220,7 +216,7 @@ export function Save({
           />{" "}
           I reviewed this handoff internally
         </label>
-        {notes.some((n) => n.wav) && (
+        {rows.length > 0 && notes.some((n) => n.wav) && (
           <label>
             <input
               type="checkbox"
@@ -230,11 +226,13 @@ export function Save({
             Save new audio privately (speech WAV)
           </label>
         )}
-        <small>
-          Transcript saves retain original and corrected text. Unsaved audio
-          disappears on exit. Previously saved audio remains until deleted,
-          including when a note is removed.
-        </small>
+        {rows.length > 0 && (
+          <small>
+            Transcript saves retain original and corrected text. Unsaved audio
+            disappears on exit. Previously saved audio remains until deleted,
+            including when a note is removed.
+          </small>
+        )}
         {current &&
           saved.map((id) => (
             <button
@@ -262,13 +260,15 @@ export function Save({
               Delete saved audio · {notes.find((n) => n.id === id)?.name || id}
             </button>
           ))}
-        <button
-          className="primary"
-          disabled={!campaign || !account || busy || !name.trim()}
-          onClick={save}
-        >
-          Save revision
-        </button>
+        {rows.length > 0 && (
+          <button
+            className="primary"
+            disabled={!campaign || !account || busy || !name.trim()}
+            onClick={save}
+          >
+            Save revision
+          </button>
+        )}
         <p role="status">{msg}</p>
         <label>
           <input

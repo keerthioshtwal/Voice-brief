@@ -18,7 +18,7 @@ The public demo includes five conversations and three single-note examples with 
 2. Identify speakers and confirm chronology. With consent, transcribe via Google Gemini. Correct names, prices and negations before analysis.
 3. Generate a brief. Check source quotes, replay available evidence, resolve conflicts and edit tasks. Check creative approval and publishing permission independently. Nothing sends automatically.
 4. Copy the checklist or reply. Open **Save or export** on a conversation brief for text, Markdown or a browser PDF preview. Evidence is optional. The original single-note demo cards use the legacy handoff.
-5. On a deployment with Supabase configured, open **Account**, sign in and create a client and campaign. Save a revision and opt in separately to retain private audio. Compare revisions in History or restore a previous version as a new revision.
+5. On a deployment with Supabase configured, visit `/workspace?mode=account`, sign in and create a client and campaign. Save a revision and opt in separately to retain private audio. Compare revisions in History or restore a previous version as a new revision.
 
 ## Architecture
 

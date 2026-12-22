@@ -78,9 +78,6 @@ export default function Home() {
     <div className={"shell" + (dark ? " dark" : "")}>
       <header>
         <nav>
-          <a href="/workspace?mode=account" target="_blank" rel="noopener">
-            Account
-          </a>
           <div className="logo">
             <Wave values={[8, 17, 24, 14, 8]} />
             VoiceBrief
